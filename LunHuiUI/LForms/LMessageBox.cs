@@ -1,4 +1,5 @@
 ﻿using LunHuiUI.LControls;
+using LunHuiUI.LHelps;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -13,11 +14,11 @@ namespace LunHuiUI.LForms
 {
     public partial class LMessageBox : LForm
     {
-        private LControls.LPanel2 lPanel_main;
-        private LControls.LButton lButton_Cancel;
-        private LControls.LButton lButton_Ok;
-        private LControls.LLabel lLabel1;
-        private LControls.LPanel lPanel_Bottom;
+        private LPanel lPanel_main;
+        private LButton lButton_Cancel;
+        private LButton lButton_Ok;
+        private LLabel lLabel1;
+        private LPanel lPanel_Bottom;
         #region Windows Form Designer generated code
 
         private void InitializeComponent()
@@ -25,7 +26,7 @@ namespace LunHuiUI.LForms
             this.lPanel_Bottom = new LunHuiUI.LControls.LPanel();
             this.lButton_Ok = new LunHuiUI.LControls.LButton();
             this.lButton_Cancel = new LunHuiUI.LControls.LButton();
-            this.lPanel_main = new LunHuiUI.LControls.LPanel2();
+            this.lPanel_main = new LunHuiUI.LControls.LPanel();
             this.lLabel1 = new LunHuiUI.LControls.LLabel();
             this.lPanel_Bottom.SuspendLayout();
             this.lPanel_main.SuspendLayout();
@@ -33,72 +34,57 @@ namespace LunHuiUI.LForms
             // 
             // lPanel_Bottom
             // 
-            this.lPanel_Bottom.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(232)))), ((int)(((byte)(243)))), ((int)(((byte)(252)))));
-            this.lPanel_Bottom.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(136)))), ((int)(((byte)(229)))));
             this.lPanel_Bottom.Controls.Add(this.lButton_Ok);
             this.lPanel_Bottom.Controls.Add(this.lButton_Cancel);
             this.lPanel_Bottom.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.lPanel_Bottom.Location = new System.Drawing.Point(3, 259);
+            this.lPanel_Bottom.ForeColor = System.Drawing.Color.Black;
+            this.lPanel_Bottom.Location = new System.Drawing.Point(3, 257);
             this.lPanel_Bottom.Name = "lPanel_Bottom";
-            this.lPanel_Bottom.Padding = new System.Windows.Forms.Padding(5);
-            this.lPanel_Bottom.Size = new System.Drawing.Size(394, 38);
+            this.lPanel_Bottom.Padding = new System.Windows.Forms.Padding(3);
+            this.lPanel_Bottom.Size = new System.Drawing.Size(394, 40);
             this.lPanel_Bottom.TabIndex = 0;
             // 
             // lButton_Ok
             // 
-            this.lButton_Ok.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(232)))), ((int)(((byte)(243)))), ((int)(((byte)(252)))));
-            this.lButton_Ok.BorderWidth = 0;
-            this.lButton_Ok.ButtonColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(136)))), ((int)(((byte)(229)))));
-            this.lButton_Ok.CornerRadius = 0;
+            this.lButton_Ok.CornerRadius = 10;
             this.lButton_Ok.Font = new System.Drawing.Font("微软雅黑", 10F);
             this.lButton_Ok.ForeColor = System.Drawing.Color.White;
-            this.lButton_Ok.Image = null;
             this.lButton_Ok.Location = new System.Drawing.Point(5, 5);
             this.lButton_Ok.Name = "lButton_Ok";
-            this.lButton_Ok.Size = new System.Drawing.Size(197, 28);
+            this.lButton_Ok.Size = new System.Drawing.Size(197, 35);
             this.lButton_Ok.TabIndex = 1;
             this.lButton_Ok.Text = "lButton_Ok";
             // 
             // lButton_Cancel
             // 
-            this.lButton_Cancel.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(232)))), ((int)(((byte)(243)))), ((int)(((byte)(252)))));
-            this.lButton_Cancel.BorderWidth = 0;
-            this.lButton_Cancel.ButtonColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(136)))), ((int)(((byte)(229)))));
-            this.lButton_Cancel.CornerRadius = 0;
+            this.lButton_Cancel.CornerRadius = 10;
             this.lButton_Cancel.Font = new System.Drawing.Font("微软雅黑", 10F);
             this.lButton_Cancel.ForeColor = System.Drawing.Color.White;
-            this.lButton_Cancel.Image = null;
             this.lButton_Cancel.Location = new System.Drawing.Point(202, 5);
             this.lButton_Cancel.Name = "lButton_Cancel";
-            this.lButton_Cancel.Size = new System.Drawing.Size(187, 28);
+            this.lButton_Cancel.Size = new System.Drawing.Size(187, 35);
             this.lButton_Cancel.TabIndex = 0;
             this.lButton_Cancel.Text = "lButton_Cancel";
             // 
             // lPanel_main
             // 
-            this.lPanel_main.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(232)))), ((int)(((byte)(243)))), ((int)(((byte)(252)))));
-            this.lPanel_main.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(136)))), ((int)(((byte)(229)))));
-            // 
-            // 
-            // 
-            this.lPanel_main.ContentPanel.Location = new System.Drawing.Point(0, 0);
-            this.lPanel_main.ContentPanel.Name = "";
-            this.lPanel_main.ContentPanel.TabIndex = 0;
             this.lPanel_main.Controls.Add(this.lLabel1);
             this.lPanel_main.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lPanel_main.ForeColor = System.Drawing.Color.Black;
             this.lPanel_main.Location = new System.Drawing.Point(3, 30);
             this.lPanel_main.Name = "lPanel_main";
             this.lPanel_main.Padding = new System.Windows.Forms.Padding(5);
-            this.lPanel_main.Size = new System.Drawing.Size(394, 229);
+            this.lPanel_main.Size = new System.Drawing.Size(394, 227);
             this.lPanel_main.TabIndex = 1;
             // 
             // lLabel1
             // 
-            this.lLabel1.BackColor = System.Drawing.Color.White;
+            this.lLabel1.AutoSize = true;
+            this.lLabel1.ForeColor = System.Drawing.Color.Black;
             this.lLabel1.Location = new System.Drawing.Point(5, 5);
             this.lLabel1.Name = "lLabel1";
             this.lLabel1.ShowBorder = false;
-            this.lLabel1.Size = new System.Drawing.Size(71, 25);
+            this.lLabel1.Size = new System.Drawing.Size(69, 23);
             this.lLabel1.TabIndex = 0;
             this.lLabel1.Text = "lLabel1";
             // 
@@ -111,17 +97,17 @@ namespace LunHuiUI.LForms
             this.ClientSize = new System.Drawing.Size(400, 300);
             this.Controls.Add(this.lPanel_main);
             this.Controls.Add(this.lPanel_Bottom);
+            this.MaximizeBox = false;
+            this.MinimizeBox = false;
             this.MinimumSize = new System.Drawing.Size(400, 270);
+            this.MoremizeBox = false;
             this.Name = "LMessageBox";
             this.ShowInTaskbar = false;
-            this.ShowMaxBt = false;
-            this.ShowMiniBt = false;
-            this.ShowMoreBt = false;
-            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "LMessageBox";
             this.CloseButtonClick += new System.Windows.Forms.MouseEventHandler(this.LMessageBox_CloseButtonClick);
             this.lPanel_Bottom.ResumeLayout(false);
             this.lPanel_main.ResumeLayout(false);
+            this.lPanel_main.PerformLayout();
             this.ResumeLayout(false);
 
         }
@@ -163,7 +149,7 @@ namespace LunHuiUI.LForms
             Size textSize = TextRenderer.MeasureText(text, this.lLabel1.Font);
 
             int minWidth = 300;
-            int maxWidth = Screen.PrimaryScreen.WorkingArea.Width * 8 / 10;
+            int maxWidth = Screen.PrimaryScreen.WorkingArea.Width * 6 / 10;
 
             // 目标窗口宽度 = 文本宽度 + 各种边框和边距余量
             int targetWidth = textSize.Width + 60;
@@ -178,7 +164,6 @@ namespace LunHuiUI.LForms
 
             // 移除 Dock，恢复 AutoSizing，以便 LLabel 能准确测量多行文本的高度
             this.lLabel1.Dock = DockStyle.None;
-            this.lLabel1.AutoSizing = true;
             this.lLabel1.Location = new Point(margin, margin);
 
             // 计算 Panel 内部真正可用的宽度
@@ -190,7 +175,7 @@ namespace LunHuiUI.LForms
 
             // 强制把宽度撑满，高度设为计算出来的高度
             this.lLabel1.Size = new Size(maxAvailableWidth, labelSize.Height);
-
+            this.lLabel1.Location = new Point(5, 5);
             // 5. 计算整个窗体的目标高度
             int panelMainHeight = labelSize.Height + margin * 2;
             int targetHeight = panelMainHeight + lPanel_Bottom.Height;
@@ -226,9 +211,7 @@ namespace LunHuiUI.LForms
             //lPanel_Bottom.Padding = new Padding(panelPadding, panelPadding, panelPadding, panelPadding);
 
             // 可用宽度 = 面板总宽 - 左右内边距
-            int availableWidth = lPanel_Bottom.ClientRectangle.Width;
-            //Console.WriteLine(availableWidth);
-            //Console.WriteLine(btnn);
+            int availableWidth = lPanel_Bottom.ClientRectangle.Width - lPanel_Bottom.Padding.Horizontal;
             switch (buttons)
             {
                 

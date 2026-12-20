@@ -28,8 +28,15 @@
         /// </summary>
         private void InitializeComponent()
         {
+            LunHuiUI.LHelps.LListItem lListItem1 = new LunHuiUI.LHelps.LListItem();
+            LunHuiUI.LHelps.LListItem lListItem2 = new LunHuiUI.LHelps.LListItem();
+            LunHuiUI.LHelps.LListItem lListItem3 = new LunHuiUI.LHelps.LListItem();
+            LunHuiUI.LHelps.LListItem lListItem4 = new LunHuiUI.LHelps.LListItem();
+            LunHuiUI.LHelps.LListItem lListItem5 = new LunHuiUI.LHelps.LListItem();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
             this.panel1 = new LunHuiUI.LControls.LPanel2();
+            this.listBox1 = new System.Windows.Forms.ListBox();
+            this.lListBox1 = new LunHuiUI.LControls.LListBox();
             this.lItemControl1 = new LunHuiUI.LControls.LItemControl();
             this.lTitlePanel1 = new LunHuiUI.LControls.LTitlePanel();
             this.lLabel1 = new LunHuiUI.LControls.LLabel();
@@ -69,6 +76,8 @@
             // 
             this.panel1.AutoScroll = true;
             this.panel1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(232)))), ((int)(((byte)(243)))), ((int)(((byte)(252)))));
+            this.panel1.Controls.Add(this.listBox1);
+            this.panel1.Controls.Add(this.lListBox1);
             this.panel1.Controls.Add(this.lItemControl1);
             this.panel1.Controls.Add(this.lTitlePanel1);
             this.panel1.Controls.Add(this.lPanel1);
@@ -92,6 +101,52 @@
             this.panel1.Padding = new System.Windows.Forms.Padding(5);
             this.panel1.Size = new System.Drawing.Size(1094, 867);
             this.panel1.TabIndex = 0;
+            // 
+            // listBox1
+            // 
+            this.listBox1.FormattingEnabled = true;
+            this.listBox1.ItemHeight = 23;
+            this.listBox1.Location = new System.Drawing.Point(523, 758);
+            this.listBox1.Name = "listBox1";
+            this.listBox1.Size = new System.Drawing.Size(147, 73);
+            this.listBox1.TabIndex = 18;
+            // 
+            // lListBox1
+            // 
+            this.lListBox1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(225)))), ((int)(((byte)(239)))), ((int)(((byte)(251)))));
+            this.lListBox1.ForeColor = System.Drawing.Color.Black;
+            this.lListBox1.HorizontalExtent = 0;
+            this.lListBox1.ImageList = null;
+            lListItem1.ImageIndex = -1;
+            lListItem1.Text = "000000000";
+            lListItem1.Value = null;
+            lListItem2.ImageIndex = -1;
+            lListItem2.Text = "111111111";
+            lListItem2.Value = null;
+            lListItem3.ImageIndex = -1;
+            lListItem3.Text = "222222222";
+            lListItem3.Value = null;
+            lListItem4.ImageIndex = -1;
+            lListItem4.Text = "333333333";
+            lListItem4.Value = null;
+            lListItem5.ImageIndex = -1;
+            lListItem5.Text = "444444444";
+            lListItem5.Value = null;
+            this.lListBox1.Items.Add(lListItem1);
+            this.lListBox1.Items.Add(lListItem2);
+            this.lListBox1.Items.Add(lListItem3);
+            this.lListBox1.Items.Add(lListItem4);
+            this.lListBox1.Items.Add(lListItem5);
+            this.lListBox1.Location = new System.Drawing.Point(868, 633);
+            this.lListBox1.Name = "lListBox1";
+            this.lListBox1.Padding = new System.Windows.Forms.Padding(5);
+            this.lListBox1.SelectedIndex = -1;
+            this.lListBox1.SelectedItem = null;
+            this.lListBox1.SelectedValue = null;
+            this.lListBox1.Size = new System.Drawing.Size(199, 128);
+            this.lListBox1.TabIndex = 17;
+            this.lListBox1.Text = "lListBox1";
+            this.lListBox1.TopIndex = 0;
             // 
             // lItemControl1
             // 
@@ -590,5 +645,7 @@
         private LControls.LPanel lPanel1;
         private LControls.LTitlePanel lTitlePanel1;
         private LControls.LItemControl lItemControl1;
+        private LControls.LListBox lListBox1;
+        private System.Windows.Forms.ListBox listBox1;
     }
 }

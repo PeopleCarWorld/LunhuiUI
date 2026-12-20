@@ -1,5 +1,5 @@
-﻿using LunHuiUI.LHelps;
-using LunHuiUI.LControls;
+﻿using LunHuiUI.LEventArgs;
+using LunHuiUI.LHelps;
 using LunHuiUI.LThemes;
 using LunHuiUI.LInterfaces;
 using System;
@@ -9,6 +9,7 @@ using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using LunHuiUI.LControls;
 
 namespace LunHuiUI.LForms
 {
@@ -24,42 +25,44 @@ namespace LunHuiUI.LForms
             SetStyle(ControlStyles.DoubleBuffer, true); // 双缓冲
 
             this.Padding = new Padding(3, 30, 3, 3);
-            //ApplyShadows(this);
             this.MaximumSize = Screen.PrimaryScreen.WorkingArea.Size;//使窗体最大化时不遮住任务栏
 
             CloseRect = new Rectangle(Width - Padding.Top, 0, Padding.Top - 1, Padding.Top - 1);
             MaxRect = new Rectangle(Width - Padding.Top * 2, 0, Padding.Top - 1, Padding.Top - 1);
-            if (showMaxBt == false)
+            if (maximizeBox == false)
             {
                 MiniRect = new Rectangle(Width - Padding.Top * 2, 0, Padding.Top - 1, Padding.Top - 1);
-                MoreBtRect = showMiniBt ?
+                MoreBtRect = minimizeBox ?
                     new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1) :
                     new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
             }
             else
             {
                 MiniRect = new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1);
-                MoreBtRect = showMiniBt ?
+                MoreBtRect = minimizeBox ?
                     new Rectangle(Width - Padding.Top * 4, 0, Padding.Top, Padding.Top - 1) :
                     new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1);
             }
             IconRect = new Rectangle(new Point(4, 4), new Size(this.Padding.Top - 8, this.Padding.Top - 8));
             TitleRect = new Rectangle(0, 0, Width, titleHeight);
 
+            StartPosition = FormStartPosition.CenterScreen;
             // 订阅全局主题改变事件
-            //ThemeManager.ThemeChanged += OnGlobalThemeChanged;
-            ThemeManager.Register(this);
+            LThemeManager.Register(this);
             // 初始化颜色（如果初始化时没从设计器取值）
-            if (!_useCustomTheme)
+            if (!useCustomTheme)
             {
-                themeColor = ThemeManager.PrimaryColor;
-                BackColor = ThemeManager.BackColor;
+                themeColor = LThemeManager.PrimaryColor;
+                BackColor = LThemeManager.BackColor;
+                ForeColor = LThemeManager.ForeColor;
             }
-
-            _lastWindowState = WindowState;
+            lastWindowState = WindowState;
             this.CloseButtonClick += LForm_CloseButtonClick;
             this.MaxButtonClick += LForm_MaxButtonClick;
             this.MiniButtonClick += LForm_MiniButtonClick;
+            this.Activated += (s, e) => this.Invalidate();
+            this.Deactivate += (s, e) => this.Invalidate();
+
             //设置窗体阴影
             DwmShadowNative.ApplyDwmShadow(this, showShadow);
         }
@@ -91,7 +94,20 @@ namespace LunHuiUI.LForms
             this.WindowState = FormWindowState.Minimized;
         }
         #region 自定义属性
-
+        /// <summary>
+        /// 是否显示窗体标题栏
+        /// </summary>
+        [Category("LForm外观")]
+        [Description("是否显示窗体标题栏"), DefaultValue(true), Browsable(true)]
+        public bool ShowTitle
+        {
+            get => showTitle;
+            set
+            {
+                showTitle = value;
+                Invalidate();
+            }
+        }
         /// <summary>
         /// 是否允许拖拽窗体边缘改变大小
         /// </summary>
@@ -102,56 +118,65 @@ namespace LunHuiUI.LForms
             get { return allowResize; }
             set { allowResize = value; }
         }
-
+        /// <summary>
+        /// 是否启用自定义主题颜色。关闭时跟随全局主题
+        /// </summary>
         [Category("LForm外观")]
-        [Description("是否启用自定义主题颜色。关闭时跟随全局主题，开启后才允许单独设置 TitleColor")]
+        [Description("是否启用自定义主题颜色。关闭时跟随全局主题")]
         [DefaultValue(false), Browsable(true)]
         public bool UseCustomTheme
         {
-            get { return _useCustomTheme; }
+            get { return useCustomTheme; }
             set
             {
-                _useCustomTheme = value;
+                useCustomTheme = value;
 
                 // 如果重新关闭了自定义主题，立刻恢复成当前的全局主题色
-                if (!_useCustomTheme)
+                if (!useCustomTheme)
                 {
-                    themeColor = ThemeManager.PrimaryColor;
-                    BackColor = ThemeManager.BackColor;
+                    themeColor = LThemeManager.PrimaryColor;
+                    BackColor = LThemeManager.BackColor;
                 }
 
                 Invalidate();
             }
         }
-
+        /// <summary>
+        /// 窗体退出时该字段不为空即可弹窗提示
+        /// </summary>
         [Category("LForm外观")]
         [Description("窗体退出时该字段不为空即可弹窗提示"), DefaultValue(""), Browsable(true)]
-        public string ExitString { get; set; }
-
+        public string ExitString { get; set; } = "";
+        /// <summary>
+        /// 是否显示标题栏更多按钮
+        /// </summary>
         [Category("LForm外观")]
         [Description("是否显示标题栏更多按钮"), DefaultValue(false), Browsable(true)]
-        public bool ShowMoreBt
+        public bool MoremizeBox
         {
             get
-            {
-                return showMoreBt;
+            {   
+                //MoremizeBox
+                //MinimizeBox
+                //MaximizeBox
+                return moremizeBox;
             }
             set
             {
-                showMoreBt = value;
+                moremizeBox = value;
                 CloseRect = new Rectangle(Width - Padding.Top, 0, Padding.Top, Padding.Top - 1);
                 MaxRect = new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
-                if (showMaxBt == false)
+                if (maximizeBox == false)
                 {
                     MiniRect = new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
-                    MoreBtRect = showMiniBt ?
+                    MoreBtRect = minimizeBox ?
                         new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1) :
                     new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
                 }
                 else
                 {
                     MiniRect = new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1);
-                    MoreBtRect = showMiniBt ?
+                    MoreBtRect = minimizeBox ?
                         new Rectangle(Width - Padding.Top * 4, 0, Padding.Top, Padding.Top - 1) :
                     new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1);
                 }
@@ -166,7 +191,16 @@ namespace LunHuiUI.LForms
         /// </summary>
         [Category("LForm外观")]
         [Description("标题栏高度"), DefaultValue(30), Browsable(true)]
-        public int TitleHeight { get { return titleHeight; } set { titleHeight = value; Padding = new Padding(borderWidth, titleHeight, borderWidth, borderWidth); Invalidate(); } }
+        public int TitleHeight
+        {
+            get => titleHeight;
+            set
+            {
+                titleHeight = Math.Max(30, value);
+                Padding = new Padding(borderWidth, titleHeight, borderWidth, borderWidth);
+                Invalidate();
+            }
+        }
         /// <summary>
         /// 标题栏颜色
         /// </summary>
@@ -210,28 +244,29 @@ namespace LunHuiUI.LForms
         /// </summary>
         [Category("LForm外观")]
         [Description("是否显示标题栏最大化按钮"), DefaultValue(true), Browsable(true)]
-        public bool ShowMaxBt
+        public new bool MaximizeBox
         {
             get
             {
-                return showMaxBt;
+                return maximizeBox;
             }
             set
             {
-                showMaxBt = value;
+                maximizeBox = value;
+                base.MaximizeBox = value;
                 CloseRect = new Rectangle(Width - Padding.Top, 0, Padding.Top, Padding.Top - 1);
                 MaxRect = new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
-                if (showMaxBt == false)
+                if (maximizeBox == false)
                 {
                     MiniRect = new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
-                    MoreBtRect = showMiniBt ?
+                    MoreBtRect = minimizeBox ?
                         new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1) :
                         new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
                 }
                 else
                 {
                     MiniRect = new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1);
-                    MoreBtRect = showMiniBt ?
+                    MoreBtRect = minimizeBox ?
                         new Rectangle(Width - Padding.Top * 4, 0, Padding.Top, Padding.Top - 1) :
                         new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1);
                 }
@@ -246,28 +281,29 @@ namespace LunHuiUI.LForms
         /// </summary>
         [Category("LForm外观")]
         [Description("是否显示标题栏最小化按钮"), DefaultValue(true), Browsable(true)]
-        public bool ShowMiniBt
+        public new bool MinimizeBox
         {
             get
             {
-                return showMiniBt;
+                return minimizeBox;
             }
             set
             {
-                showMiniBt = value;
+                minimizeBox = value;
+                base.MinimizeBox = value;
                 CloseRect = new Rectangle(Width - Padding.Top, 0, Padding.Top, Padding.Top - 1);
                 MaxRect = new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
-                if (showMaxBt == false)
+                if (maximizeBox == false)
                 {
                     MiniRect = new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
-                    MoreBtRect = showMiniBt ?
+                    MoreBtRect = minimizeBox ?
                         new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1) :
                         new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
                 }
                 else
                 {
                     MiniRect = new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1);
-                    MoreBtRect = showMiniBt ?
+                    MoreBtRect = minimizeBox ?
                         new Rectangle(Width - Padding.Top * 4, 0, Padding.Top, Padding.Top - 1) :
                         new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1);
                 }
@@ -318,10 +354,10 @@ namespace LunHuiUI.LForms
         /// </summary>
         [Category("LForm外观")]
         [Description("是否显示窗体标题文字"), DefaultValue(true), Browsable(true)]
-        public bool ShowTitle
+        public bool ShowText
         {
-            get { return showTitle; }
-            set { showTitle = value; Invalidate(TitleRect); }
+            get { return showText; }
+            set { showText = value; Invalidate(TitleRect); }
         }
 
         /// <summary>
@@ -367,7 +403,7 @@ namespace LunHuiUI.LForms
         }
 
         /// <summary>
-        /// 渐变强度。0 表示无渐变（纯色），0.4 表示强渐变（通常不要超过 0.5，否则颜色会断层）
+        /// 渐变强度,0.4 表示强渐变(0.4-0.8之间)
         /// </summary>
         [Category("LForm外观")]
         [Description("渐变强度"), DefaultValue(0.4), Browsable(true)]
@@ -412,21 +448,39 @@ namespace LunHuiUI.LForms
                 animMs = value;
             }
         }
+
+
+        /// <summary>
+        /// 窗体标题位置
+        /// </summary>
+        [Category("LForm外观")]
+        [Description("MacOS风格标题栏"), DefaultValue(false), Browsable(true)]
+        public bool MacOSStyle
+        {
+            get { return macOSStyle; }
+            set
+            {
+                macOSStyle = value;
+                Invalidate();
+            }
+        }
         #endregion
         #region 私有的字段或属性
+        private bool showTitle = true;//是否显示标题栏
         private bool allowResize = true; // 是否允许拖拽改变大小
-        private bool _useCustomTheme = false; // 默认不使用自定义主题
-        private int animMs = 300;
+        private bool useCustomTheme = false; // 默认不使用自定义主题
+        private int animMs = 300;//窗体打开、关闭动画速度
         private float intensity = 0.5f; // 默认渐变强度
-        private bool showMoreBt = true;
-        private bool showMiniBt = true;
-        private bool showMaxBt = true;
-        private bool showBorder = true;
-        private bool isGradient = false;
-        private bool showTitle = true;
-        private bool showShadow = true;
-        private bool leftTitle = true;
-        private FormWindowState _lastWindowState;
+        private bool moremizeBox = true;//是否显示更多按钮
+        private bool minimizeBox = true;//是否显示最小化按钮
+        private bool maximizeBox = true;//是否显示最大化按钮
+        private bool showBorder = true;//是否显示边框
+        private bool isGradient = false;//是否使用渐变色标题
+        private bool showText = true;//是否显示标题文字
+        private bool showShadow = true;//是否显示阴影
+        private bool leftTitle = true;//窗体标题居左显示
+        private FormWindowState lastWindowState;//窗体状态（最大化、最小化，默认）
+        private bool macOSStyle = false;//是否使用MacOS风格标题栏
         /// <summary>
         /// 关闭按钮鼠标悬浮背景色区域
         /// </summary>
@@ -454,7 +508,7 @@ namespace LunHuiUI.LForms
 
         private int titleHeight = 30;//标题栏高度
         private Color titleForeColor = Color.White;//标题栏字体以及控制按钮颜色
-        private Color themeColor = ThemeManager.PrimaryColor;//标题栏背景色
+        private Color themeColor = LThemeManager.PrimaryColor;//标题栏背景色
         private int borderWidth = 3;//边框宽度
 
         private Timer _fadeInTimer;
@@ -465,14 +519,18 @@ namespace LunHuiUI.LForms
         [Browsable(false)]
         [EditorBrowsable(EditorBrowsableState.Never)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public new bool MaximizeBox { get  { return base.MaximizeBox; }set { base.MaximizeBox = true; } }
+        public new bool HelpButton
+        {
+            get => base.HelpButton;
+            set => base.HelpButton = value;
+        } 
 
 
-        [Browsable(false)]
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public new bool MinimizeBox { get { return base.MinimizeBox; } set { base.MinimizeBox = true; } }
-
+        /// <summary>
+        ///     获取或设置一个值，该值指示窗体是最小化、最大化还是正常。
+        /// </summary>
+        [Browsable(true)]
+        [Description("获取或设置一个值，该值指示窗体是最小化、最大化还是正常。")]
         public new FormWindowState WindowState
         {
             get => base.WindowState;
@@ -554,27 +612,21 @@ namespace LunHuiUI.LForms
         protected override void OnPaddingChanged(EventArgs e)
         {
             base.OnPaddingChanged(e);
-            // 强制覆盖，LForm的Padding永远固定为：左=borderWidth，上=titleHeight，右=borderWidth，下=borderWidth
-            var correctPad = new Padding(borderWidth, titleHeight, borderWidth, borderWidth);
-            if (base.Padding != correctPad)
-            {
-                base.Padding = correctPad;
-                return;
-            }
-            // padding已经正确，更新UI按钮矩形
+            
+            // 更新UI按钮矩形
             CloseRect = new Rectangle(Width - Padding.Top, 0, Padding.Top, Padding.Top - 1);
             MaxRect = new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
-            if (showMaxBt == false)
+            if (maximizeBox == false)
             {
                 MiniRect = new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
-                MoreBtRect = showMiniBt ?
+                MoreBtRect = minimizeBox ?
                     new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1) :
                     new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
             }
             else
             {
                 MiniRect = new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1);
-                MoreBtRect = showMiniBt ?
+                MoreBtRect = minimizeBox ?
                     new Rectangle(Width - Padding.Top * 4, 0, Padding.Top, Padding.Top - 1) :
                     new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1);
             }
@@ -629,19 +681,24 @@ namespace LunHuiUI.LForms
                 _fadeInTimer.Start();
             }
         }
+        private bool IsWindowForeground()
+        {
+            return GetForegroundWindow() == this.Handle;
+        }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             #region 绘制背景
-            Rectangle bgrect = new Rectangle(0, 0, Width, Height);
             Graphics g = e.Graphics;
-            Color bgColor = _useCustomTheme ? BackColor : ThemeManager.BackColor;
-            g.FillRectangle(new SolidBrush(bgColor), bgrect);
+            Color bgColor = useCustomTheme ? BackColor : LThemeManager.BackColor;
+            g.FillRectangle(new SolidBrush(bgColor), ClientRectangle);
             #endregion
-            #region 绘制标题背景
-            Color FColor = _useCustomTheme ? themeColor : ThemeManager.PrimaryColor; //颜色1
+            
+            Color titleforecolor = useCustomTheme ? titleForeColor : LThemeManager.TitleForeColor;
+            Pen p = new Pen(titleforecolor, 1);
+            Color FColor = useCustomTheme ? themeColor : LThemeManager.PrimaryColor; //颜色1
             Color TColor = FormHelp.GetAutoGradientColor(FColor,intensity);//颜色2
-            Brush b;
+            Brush b; 
             if (isGradient)
             {
                 b = new LinearGradientBrush(TitleRect, FColor, TColor, LinearGradientMode.Horizontal);
@@ -650,196 +707,287 @@ namespace LunHuiUI.LForms
             {
                 b = new SolidBrush(FColor);
             }
-            g.FillRectangle(b, TitleRect);  //进行上色
-            #endregion
+
             #region 绘制边框
             if (showBorder)
             {
-                Rectangle rect = new Rectangle(0, titleHeight, borderWidth, Height - titleHeight);
+                Rectangle rect = new Rectangle(0, 0, borderWidth, Height);//左
                 g.FillRectangle(b, rect);
-                rect = new Rectangle(Width - borderWidth, titleHeight, borderWidth, Height - titleHeight);
+                if (!showTitle)
+                {
+                    rect = new Rectangle(0, 0, Width, borderWidth);//上
+                    g.FillRectangle(b, rect);
+                }                
+                rect = new Rectangle(Width - borderWidth, 0, borderWidth, Height);//右
                 g.FillRectangle(b, rect);
-                rect = new Rectangle(0, Height - borderWidth, Width, borderWidth);
+                rect = new Rectangle(0, Height - borderWidth, Width, borderWidth);//下
                 g.FillRectangle(b, rect);
 
             }
             #endregion
-            Pen p;
-            #region 绘制控制栏按钮
-            Color titleforecolor = _useCustomTheme ? titleForeColor : ThemeManager.TitleForeColor;
-            p = new Pen(titleforecolor, 1);
-            Color fill = FColor.R * 0.299 + FColor.G * 0.578 + FColor.B * 0.114 >= 129 ? Color.FromArgb(30, Color.FromArgb(60,60,60)) : Color.FromArgb(75, Color.White);//判断是深色背景还是浅色背景来给设置填充色
-            if (ControlBox == true)
-            {
-                Brush closeHoverBrush = new SolidBrush(Color.FromArgb(232, 17, 35));
-                #region 绘制关闭按钮
-                Point CloseLeftP1 = new Point(this.Width - this.Padding.Top + 10, 9);//左向右斜线第一个点
-                Point CloseLeftP2 = new Point(this.Width - 10, this.Padding.Top - 11);//左向右斜线第二个点
-
-                Point CloseRightP1 = new Point(this.Width - 10, 9);//右向左斜线第一个点
-                Point CloseRightP2 = new Point(this.Width - this.Padding.Top + 10, this.Padding.Top - 11);//右向左斜线第二个点
-                if (isOnCloseBt && !isClose) g.FillRectangle(closeHoverBrush, CloseRect);//鼠标悬浮时绘制关闭按钮背景
-                if (!isClose)
-                {
-                    g.DrawLine(p, CloseLeftP1, CloseLeftP2);
-                    g.DrawLine(p, CloseRightP1, CloseRightP2);
-                }
-                //else
-                //{
-                //    g.FillRectangle(new SolidBrush(Color.FromArgb(155, Color.FromArgb(128, Color.Gray))), CloseRect);//关闭按钮不可用时的颜色
-                //}
-                #endregion
-
-                Brush hoverBrush = new SolidBrush(fill);
-
-                #region  绘制最大化按钮
-                if (showMaxBt)
-                {
-                    Point MaxHorizontal1 = new Point(MaxRect.Left + 10, 10);//第一横第一个点，也是第一个竖线第一个点
-                    Point MaxHorizontal2 = new Point(MaxRect.Right - 10, 10);//第一横第二个点，也是第二个竖线第一个点
-
-                    Point MaxHorizontal3 = new Point(MaxRect.Left + 10, titleHeight - 10);//第二横第一个点，也是第一个竖线第二个点
-                    Point MaxHorizontal4 = new Point(MaxRect.Right - 10, titleHeight - 10);//第二横第二个点，也是第二个竖线第二个点
-
-
-
-                    Point MaxHorizontal5 = new Point(MaxRect.Left + 12, 10);
-                    Point MaxHorizontal6 = new Point(MaxRect.Right - 10, 10);
-                    Point MaxHorizontal7 = new Point(MaxRect.Right - 10, this.Padding.Top - 12);
-
-
-                    Point MaxHorizontal8 = new Point(MaxRect.Left + 10, 12);//第一横第一个点，也是第一个竖线第一个点
-                    Point MaxHorizontal9 = new Point(MaxRect.Right - 12, 12);//第一横第二个点，也是第二个竖线第一个点
-
-                    Point MaxHorizontal10 = new Point(MaxRect.Left + 10, titleHeight - 10);//第二横第一个点，也是第一个竖线第二个点
-                    Point MaxHorizontal11 = new Point(MaxRect.Right - 12, titleHeight - 10);//第二横第二个点，也是第二个竖线第二个点
-
-                    if (isOnMaxBt) g.FillRectangle(hoverBrush, MaxRect);//鼠标悬浮时绘制最大化按钮背景
-                    if (WindowState == FormWindowState.Normal)
-                    {
-                        g.DrawLine(p, MaxHorizontal1, MaxHorizontal2);
-                        g.DrawLine(p, MaxHorizontal1, MaxHorizontal3);
-                        g.DrawLine(p, MaxHorizontal3, MaxHorizontal4);
-                        g.DrawLine(p, MaxHorizontal2, MaxHorizontal4);
-                    }
-                    else if(WindowState == FormWindowState.Maximized)
-                    {
-                        g.DrawLine(p, MaxHorizontal5, MaxHorizontal6);
-                        g.DrawLine(p, MaxHorizontal6, MaxHorizontal7);
-
-                        g.DrawLine(p, MaxHorizontal8, MaxHorizontal9);
-                        g.DrawLine(p, MaxHorizontal9, MaxHorizontal11);
-                        g.DrawLine(p, MaxHorizontal10, MaxHorizontal11);
-                        g.DrawLine(p, MaxHorizontal8, MaxHorizontal10);
-                    }
-                    
-                }
-                #endregion
-                #region  绘制最小化按钮
-                if (showMiniBt)
-                {
-                    Point MiniHorizontal1 = new Point(MiniRect.Left + 10, Padding.Top / 2);
-                    Point MiniHorizontal2 = new Point(MiniRect.Right - 10, Padding.Top / 2);
-                    if (isOnMiniBt) g.FillRectangle(hoverBrush, MiniRect);//鼠标悬浮时绘制最小化按钮背景
-                    g.DrawLine(p, MiniHorizontal1, MiniHorizontal2);
-                }
-                #endregion
-                #region 绘制更多按钮
-                if (showMoreBt)
-                {
-                    if (isOnMoreBt) g.FillRectangle(hoverBrush, MoreBtRect);
-                    Point MoreTop1 = new Point(MoreBtRect.Left + 10, 12);
-                    Point MoreTop2 = new Point(MoreBtRect.Right - 10, 12);
-                    Point MoreBottom1 = new Point(MoreBtRect.Left + (MoreBtRect.Width / 2), this.Padding.Top - 13);
-                    g.DrawLine(p, MoreTop1, MoreBottom1);
-                    g.DrawLine(p, MoreTop2, MoreBottom1);
-
-                }
-                if (closeHoverBrush != null) closeHoverBrush.Dispose();
-                if (hoverBrush != null) hoverBrush.Dispose();
-                #endregion
-            }
-            #endregion
-            #region 绘制标题文字
-
-
+            #region 绘制标题栏
             if (showTitle)
             {
-                // 1. 测量文字 (使用 TextRenderer 和 NoPadding 保证像素级精准)
-                Size sf = TextRenderer.MeasureText(Text, Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
 
-                // 3. 计算垂直居中的 Y 坐标 (假设 titleHeight 是你的标题栏高度)
-                int titleY = (titleHeight - sf.Height) / 2;
+                Color closeActive = Color.FromArgb(255, 95, 87);//窗体激活时的关闭按钮颜色
+                Color minActive = Color.FromArgb(254, 188, 46);//窗体激活时最小化按钮颜色
+                Color maxActive = Color.FromArgb(40, 200, 64);//窗体激活时最大化按钮的颜色
+                Color inactiveLight = Color.FromArgb(205, 205, 205);//窗体未激活浅色标题栏的按钮颜色
+                Color inactiveDark = Color.FromArgb(102, 102, 102);//窗体未激活深色标题栏的按钮颜色
 
-                // 4. 动态计算右侧/图标占用的按钮数量
-                int rightButtonCount = ShowIcon ? 1 : 0;
-                if (ControlBox)
+
+
+                bool isDark = FormHelp.GetLightTheme(FColor);
+                #region 绘制标题背景
+                g.FillRectangle(b, TitleRect);  //进行上色
+                #endregion
+                if (macOSStyle)
                 {
-                    rightButtonCount++; // 关闭按钮
-                    if (showMiniBt) rightButtonCount++;
-                    if (showMaxBt) rightButtonCount++;
-                    if (showMoreBt) rightButtonCount++;
-                }
-
-                // 5. 计算安全可用宽度 dd
-                int dd = Width - (titleHeight * rightButtonCount);
-
-                // 6. 计算居左模式的起始 X 坐标
-                int leftX = (ShowIcon && Icon != null) ? IconRect.Right + 5 : 10;
-
-                // 7. 计算绝对居中的 X 坐标
-                int xx = (Width - sf.Width) / 2;
-
-                // 8. 核心判断：留出 5 像素呼吸空间，超长则直接隐藏不绘制
-                if (dd - 5 >= sf.Width)
-                {
-                    if (leftTitle)
+                    if (ControlBox)
                     {
-                        // 【居左模式】
-                        TextRenderer.DrawText(
-                            g,
-                            Text,
-                            Font,
-                            new Point(leftX, titleY),
-                            p.Color,
-                            TextFormatFlags.NoPadding | TextFormatFlags.SingleLine
-                        );
-                    }
-                    else
-                    {
-                        // 【居中模式：含防遮挡安全修正】
-                        // 算出右侧真正占用的宽度（扣除掉算在总数里的图标）
-                        int actualRightBtns = rightButtonCount - (ShowIcon ? 1 : 0);
-                        int rightMargin = titleHeight * actualRightBtns;
-
-                        // 计算最靠右的极限安全边界（保证不压住按钮，并留 5 像素间距）
-                        int maxSafeX = Width - rightMargin - sf.Width - 5;
-
-                        // 如果绝对居中的位置越界了，就强制往左拉回安全线
-                        if (xx > maxSafeX)
+                        Color fill = isDark ? FormHelp.AdjustBrightness(FColor, -0.2f) : FormHelp.AdjustBrightness(FColor, 0.2f);//判断是深色背景还是浅色背景来给设置填充色
+                        int PenWidth = 1;
+                        #region 绘制关闭按钮
+                        if (!isClose)
                         {
-                            xx = maxSafeX;
-                        }
+                            int xx = CloseRect.X + (int)(CloseRect.Width * 0.2);
+                            int yy = CloseRect.Y + (int)(CloseRect.Height * 0.2);
+                            int ww = (int)(CloseRect.Width * 0.6);
+                            int hh = (int)(CloseRect.Height * 0.6);
+                            Rectangle closeRect = new Rectangle(xx, yy, ww, hh);
+                            bool isActive = IsWindowForeground();
+                            Color closeColor = isActive ? closeActive : (isDark ? inactiveDark : inactiveLight);
+                            p = new Pen(FormHelp.GetForeColor(closeColor), PenWidth);
+                            using (GraphicsPath closePath = RectangleHelp.CreateRoundedRectanglePath(closeRect, hh))
+                            using (Brush bb = new SolidBrush(closeColor))
+                            using (Pen closePen = new Pen(bb))
+                            {
+                                g.FillPath(bb, closePath);
+                                g.DrawPath(closePen, closePath);
+                                if (isOnCloseBt && isActive)
+                                {
+                                    Point CloseLeftP1 = new Point(closeRect.Left + ww / 4 + 1, closeRect.Top + hh / 4 + 1);//左向右斜线第一个点
+                                    Point CloseLeftP2 = new Point(closeRect.Right - ww / 4 - 1, closeRect.Bottom - hh / 4 - 1);//左向右斜线第二个点
 
-                        TextRenderer.DrawText(
-                            g,
-                            Text,
-                            Font,
-                            new Point(xx, titleY),
-                            p.Color,
-                            TextFormatFlags.NoPadding | TextFormatFlags.SingleLine
-                        );
+                                    Point CloseRightP1 = new Point(closeRect.Right - ww / 4 - 1, closeRect.Y + hh / 4 + 1);//右向左斜线第一个点
+                                    Point CloseRightP2 = new Point(closeRect.Left + ww / 4 + 1, closeRect.Bottom - hh / 4 - 1);//右向左斜线第二个点
+                                    if (!isClose)
+                                    {
+                                        g.DrawLine(p, CloseLeftP1, CloseLeftP2);
+                                        g.DrawLine(p, CloseRightP1, CloseRightP2);
+                                    }
+                                }
+                            }
+                        }
+                        
+                        #endregion
+                        #region  绘制最大化按钮
+                        if (maximizeBox)
+                        {
+                            
+                        }
+                        #endregion
+                        #region  绘制最小化按钮
+                        if (minimizeBox)
+                        {
+                            int xx = MiniRect.X + (int)(MiniRect.Width * 0.2);
+                            int yy = MiniRect.Y + (int)(MiniRect.Height * 0.2);
+                            int ww = (int)(MiniRect.Width * 0.6);
+                            int hh = (int)(MiniRect.Height * 0.6);
+                            Rectangle miniRect = new Rectangle(xx, yy, ww, hh);
+                            bool isActive = IsWindowForeground();
+                            Color miniColor = isActive ? minActive : (isDark ? inactiveDark : inactiveLight);
+                            p = new Pen(FormHelp.GetForeColor(miniColor), PenWidth);
+                            using (GraphicsPath miniPath = RectangleHelp.CreateRoundedRectanglePath(miniRect, hh))
+                            using (Brush bb = new SolidBrush(miniColor))
+                            using (Pen miniPen = new Pen(bb))
+                            {
+                                g.FillPath(bb, miniPath);
+                                g.DrawPath(miniPen, miniPath);
+                                if (isOnMiniBt && isActive)
+                                {
+                                    Point MiniHorizontal1 = new Point(miniRect.Left + ww / 4, miniRect.Top + miniRect.Height / 2);
+                                    Point MiniHorizontal2 = new Point(miniRect.Right - ww / 4, miniRect.Top + miniRect.Height / 2);
+                                    if (isOnMiniBt) g.DrawLine(p, MiniHorizontal1, MiniHorizontal2);
+                                }
+                            }
+                        }
+                        #endregion
                     }
                 }
-            }
-            #endregion
-            #region 绘制图标
-            if (ShowIcon == true)
-            {
-                if (Icon == null) return;
-                IconRect = new Rectangle(new Point(4, 4), new Size(this.Padding.Top - 8, this.Padding.Top - 8));
-                g.DrawIcon(Icon, IconRect);
+                else
+                {
 
+                    #region 绘制控制栏按钮
+                    if (ControlBox)
+                    {
+
+                        Color fill = isDark ? FormHelp.AdjustBrightness(FColor, -0.2f) : FormHelp.AdjustBrightness(FColor, 0.2f);//判断是深色背景还是浅色背景来给设置填充色
+                        #region 绘制关闭按钮
+                        Brush closeHoverBrush = new SolidBrush(Color.FromArgb(232, 17, 35));
+                        Point CloseLeftP1 = new Point(this.Width - this.Padding.Top + 10, 9);//左向右斜线第一个点
+                        Point CloseLeftP2 = new Point(this.Width - 10, this.Padding.Top - 11);//左向右斜线第二个点
+
+                        Point CloseRightP1 = new Point(this.Width - 10, 9);//右向左斜线第一个点
+                        Point CloseRightP2 = new Point(this.Width - this.Padding.Top + 10, this.Padding.Top - 11);//右向左斜线第二个点
+                        if (isOnCloseBt && !isClose) g.FillRectangle(closeHoverBrush, CloseRect);//鼠标悬浮时绘制关闭按钮背景
+                        if (!isClose)
+                        {
+                            g.DrawLine(p, CloseLeftP1, CloseLeftP2);
+                            g.DrawLine(p, CloseRightP1, CloseRightP2);
+                        }
+                        #endregion
+                        Brush hoverBrush = new SolidBrush(fill);
+                        #region  绘制最大化按钮
+                        if (maximizeBox)
+                        {
+                            Point MaxHorizontal1 = new Point(MaxRect.Left + 10, 10);//第一横第一个点，也是第一个竖线第一个点
+                            Point MaxHorizontal2 = new Point(MaxRect.Right - 10, 10);//第一横第二个点，也是第二个竖线第一个点
+
+                            Point MaxHorizontal3 = new Point(MaxRect.Left + 10, titleHeight - 10);//第二横第一个点，也是第一个竖线第二个点
+                            Point MaxHorizontal4 = new Point(MaxRect.Right - 10, titleHeight - 10);//第二横第二个点，也是第二个竖线第二个点
+
+
+
+                            Point MaxHorizontal5 = new Point(MaxRect.Left + 12, 10);
+                            Point MaxHorizontal6 = new Point(MaxRect.Right - 10, 10);
+                            Point MaxHorizontal7 = new Point(MaxRect.Right - 10, this.Padding.Top - 12);
+
+
+                            Point MaxHorizontal8 = new Point(MaxRect.Left + 10, 12);//第一横第一个点，也是第一个竖线第一个点
+                            Point MaxHorizontal9 = new Point(MaxRect.Right - 12, 12);//第一横第二个点，也是第二个竖线第一个点
+
+                            Point MaxHorizontal10 = new Point(MaxRect.Left + 10, titleHeight - 10);//第二横第一个点，也是第一个竖线第二个点
+                            Point MaxHorizontal11 = new Point(MaxRect.Right - 12, titleHeight - 10);//第二横第二个点，也是第二个竖线第二个点
+
+                            if (isOnMaxBt) g.FillRectangle(hoverBrush, MaxRect);//鼠标悬浮时绘制最大化按钮背景
+                            if (WindowState == FormWindowState.Normal)
+                            {
+                                g.DrawLine(p, MaxHorizontal1, MaxHorizontal2);
+                                g.DrawLine(p, MaxHorizontal1, MaxHorizontal3);
+                                g.DrawLine(p, MaxHorizontal3, MaxHorizontal4);
+                                g.DrawLine(p, MaxHorizontal2, MaxHorizontal4);
+                            }
+                            else if (WindowState == FormWindowState.Maximized)
+                            {
+                                g.DrawLine(p, MaxHorizontal5, MaxHorizontal6);
+                                g.DrawLine(p, MaxHorizontal6, MaxHorizontal7);
+
+                                g.DrawLine(p, MaxHorizontal8, MaxHorizontal9);
+                                g.DrawLine(p, MaxHorizontal9, MaxHorizontal11);
+                                g.DrawLine(p, MaxHorizontal10, MaxHorizontal11);
+                                g.DrawLine(p, MaxHorizontal8, MaxHorizontal10);
+                            }
+
+                        }
+                        #endregion
+                        #region  绘制最小化按钮
+                        if (minimizeBox)
+                        {
+                            Point MiniHorizontal1 = new Point(MiniRect.Left + 10, Padding.Top / 2);
+                            Point MiniHorizontal2 = new Point(MiniRect.Right - 10, Padding.Top / 2);
+                            if (isOnMiniBt) g.FillRectangle(hoverBrush, MiniRect);//鼠标悬浮时绘制最小化按钮背景
+                            g.DrawLine(p, MiniHorizontal1, MiniHorizontal2);
+                        }
+                        #endregion
+                        #region 绘制更多按钮
+                        if (moremizeBox)
+                        {
+                            if (isOnMoreBt) g.FillRectangle(hoverBrush, MoreBtRect);
+                            Point MoreTop1 = new Point(MoreBtRect.Left + 10, 12);
+                            Point MoreTop2 = new Point(MoreBtRect.Right - 10, 12);
+                            Point MoreBottom1 = new Point(MoreBtRect.Left + (MoreBtRect.Width / 2), this.Padding.Top - 13);
+                            g.DrawLine(p, MoreTop1, MoreBottom1);
+                            g.DrawLine(p, MoreTop2, MoreBottom1);
+
+                        }
+                        if (closeHoverBrush != null) closeHoverBrush.Dispose();
+                        if (hoverBrush != null) hoverBrush.Dispose();
+                        #endregion
+                    }
+                    #endregion
+                    #region 绘制图标
+                    if (ShowIcon == true)
+                    {
+                        if (Icon == null) return;
+                        IconRect = new Rectangle(new Point(4, 4), new Size(this.Padding.Top - 8, this.Padding.Top - 8));
+                        g.DrawIcon(Icon, IconRect);
+
+                    }
+                    #endregion
+                }
+                #region 绘制标题文字
+                if (showText)
+                {
+                    p = new Pen(titleforecolor, 1);
+                    // 测量文字 (使用 TextRenderer 和 NoPadding 保证像素级精准)
+                    Size sf = TextRenderer.MeasureText(Text, Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+
+                    // 计算垂直居中的 Y 坐标 (假设 titleHeight 是你的标题栏高度)
+                    int titleY = (titleHeight - sf.Height) / 2;
+
+                    // 动态计算右侧/图标占用的按钮数量
+                    int rightButtonCount = ShowIcon ? 1 : 0;
+                    if (ControlBox)
+                    {
+                        rightButtonCount++; // 关闭按钮
+                        if (minimizeBox) rightButtonCount++;
+                        if (maximizeBox) rightButtonCount++;
+                        if (moremizeBox) rightButtonCount++;
+                    }
+
+                    // 计算安全可用宽度 dd
+                    int dd = Width - (titleHeight * rightButtonCount);
+
+                    // 计算居左模式的起始 X 坐标
+                    int leftX = (ShowIcon && Icon != null) ? IconRect.Right + 5 : 10;
+
+                    // 计算绝对居中的 X 坐标
+                    int xx = (Width - sf.Width) / 2;
+
+                    // 核心判断：留出 5 像素呼吸空间，超长则直接隐藏不绘制
+                    if (dd - 5 >= sf.Width)
+                    {
+                        if (leftTitle && !macOSStyle)
+                        {
+                            // 【居左模式】
+                            TextRenderer.DrawText(
+                                g,
+                                Text,
+                                Font,
+                                new Point(leftX, titleY),
+                                p.Color,
+                                TextFormatFlags.NoPadding | TextFormatFlags.SingleLine
+                            );
+                        }
+                        else
+                        {
+                            // 【居中模式：含防遮挡安全修正】
+                            // 算出右侧真正占用的宽度（扣除掉算在总数里的图标）
+                            int actualRightBtns = rightButtonCount - (ShowIcon ? 1 : 0);
+                            int rightMargin = titleHeight * actualRightBtns;
+
+                            // 计算最靠右的极限安全边界（保证不压住按钮，并留 5 像素间距）
+                            int maxSafeX = Width - rightMargin - sf.Width - 5;
+
+                            // 如果绝对居中的位置越界了，就强制往左拉回安全线
+                            if (xx > maxSafeX)
+                            {
+                                xx = maxSafeX;
+                            }
+
+                            TextRenderer.DrawText(
+                                g,
+                                Text,
+                                Font,
+                                new Point(xx, titleY),
+                                p.Color,
+                                TextFormatFlags.NoPadding | TextFormatFlags.SingleLine
+                            );
+                        }
+                    }
+                }
+                #endregion
             }
             #endregion
             if (b != null) b.Dispose();
@@ -852,6 +1000,7 @@ namespace LunHuiUI.LForms
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
+            Invalidate();
         }
 
         protected override void OnTextChanged(EventArgs e)
@@ -883,10 +1032,11 @@ namespace LunHuiUI.LForms
             
             e.Cancel = true;
             isClose = true;
-            var res = await LModalOverlay.ShowAsync(this, ExitString, "提示", MessageBoxButtons.OKCancel);
+            DialogResult res = await LModalOverlay.ShowAsync(this, ExitString, "提示", MessageBoxButtons.OKCancel);
             if (res == DialogResult.Yes || res == DialogResult.OK)
             {
                 _isForceClose = true;
+                DwmShadowNative.ApplyDwmShadow(this, false);
                 if (animMs > 100 && this.IsHandleCreated)
                 {
                     FormHelp.AnimateWindow(this.Handle, animMs, FormHelp.AW_BLEND | FormHelp.AW_HIDE);
@@ -909,17 +1059,17 @@ namespace LunHuiUI.LForms
         {
             CloseRect = new Rectangle(Width - Padding.Top, 0, Padding.Top, Padding.Top - 1);
             MaxRect = new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
-            if (showMaxBt == false)
+            if (maximizeBox == false)
             {
                 MiniRect = new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
-                MoreBtRect = showMiniBt ?
+                MoreBtRect = minimizeBox ?
                     new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1) :
                     new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
             }
             else
             {
                 MiniRect = new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1);
-                MoreBtRect = showMiniBt ?
+                MoreBtRect = minimizeBox ?
                     new Rectangle(Width - Padding.Top * 4, 0, Padding.Top, Padding.Top - 1) :
                     new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1);
             }
@@ -938,50 +1088,36 @@ namespace LunHuiUI.LForms
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
-            CloseRect = new Rectangle(Width - Padding.Top, 0, Padding.Top, Padding.Top - 1);
-            MaxRect = new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
-            if (showMaxBt == false)
-            {
-                MiniRect = new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
-                MoreBtRect = showMiniBt ?
-                    new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1) :
-                    new Rectangle(Width - Padding.Top * 2, 0, Padding.Top, Padding.Top - 1);
-            }
-            else
-            {
-                MiniRect = new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1);
-                MoreBtRect = showMiniBt ?
-                    new Rectangle(Width - Padding.Top * 4, 0, Padding.Top, Padding.Top - 1) :
-                    new Rectangle(Width - Padding.Top * 3, 0, Padding.Top, Padding.Top - 1);
-            }
-
-
-
             if (ControlBox)
             {
                 if (CloseRect.Contains(e.Location))
                 {
                     isOnCloseBt = true;
                     isOnMaxBt = isOnMiniBt = isOnMoreBt = false;
+                    this.Cursor = Cursors.Hand;
                 }
-                else if (showMaxBt && MaxRect.Contains(e.Location))
+                else if (maximizeBox && MaxRect.Contains(e.Location))
                 {
                     isOnMaxBt = true;
                     isOnCloseBt = isOnMiniBt = isOnMoreBt = false;
+                    this.Cursor = Cursors.Hand;
                 }
-                else if (showMiniBt && MiniRect.Contains(e.Location))
+                else if (minimizeBox && MiniRect.Contains(e.Location))
                 {
                     isOnMiniBt = true;
                     isOnCloseBt = isOnMaxBt = isOnMoreBt = false;
+                    this.Cursor = Cursors.Hand;
                 }
-                else if (showMoreBt && MoreBtRect.Contains(e.Location))
+                else if (moremizeBox && MoreBtRect.Contains(e.Location))
                 {
                     isOnCloseBt = isOnMaxBt = isOnMiniBt = false;
                     isOnMoreBt = true;
+                    this.Cursor = Cursors.Hand;
                 }
                 else
                 {
                     isOnCloseBt = isOnMaxBt = isOnMiniBt = isOnMoreBt = false;
+                    this.Cursor = Cursors.Default;
                     ReleaseCapture();
                     SendMessage(this.Handle, WM_SYSCOMMAND, SC_MOVE + HTCAPTION, 0);
                     base.OnMouseMove(e);
@@ -1001,32 +1137,11 @@ namespace LunHuiUI.LForms
             if (rect.Contains(e.Location))
             {
                 bool b = !CloseRect.Contains(e.Location) && !MaxRect.Contains(e.Location) && !MiniRect.Contains(e.Location) && !MoreBtRect.Contains(e.Location);
-                if (b && showMaxBt  && ControlBox) MaxButtonClick?.Invoke(this, e);
+                if (b && maximizeBox  && ControlBox) MaxButtonClick?.Invoke(this, e);
             }
             
             base.OnMouseDoubleClick(e);
         }
-        /*
-
-        [DllImport("user32.dll")]
-        private static extern IntPtr SendMessage(IntPtr hWnd, int Msg, IntPtr wParam, IntPtr lParam);
-        private const int WM_SETREDRAW = 0x000B;
-
-        protected override void OnResizeBegin(EventArgs e)
-        {
-            SendMessage(Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
-            base.OnResizeBegin(e);
-        }
-
-        protected override void OnResizeEnd(EventArgs e)
-        {
-            SendMessage(Handle, WM_SETREDRAW, new IntPtr(1), IntPtr.Zero);
-            Invalidate(true);
-            base.OnResizeEnd(e);
-        }
-        */
-
-
         /// <summary>
         /// 防止闪烁以及任务栏最小化恢复
         /// </summary>
@@ -1041,6 +1156,8 @@ namespace LunHuiUI.LForms
                 return cp;
             }
         }
+
+
         private const int SC_MINIMIZE = 0xF020;
         [StructLayout(LayoutKind.Sequential)]
         private struct MINMAXINFO
@@ -1059,7 +1176,7 @@ namespace LunHuiUI.LForms
             {
                 //判断是否隐藏了最小化按钮，如果隐藏，则不允许点击任务栏最小化
                 // 注意：必须加上 & 0xFFF0，屏蔽系统保留的低 4 位标志，防止拦截失败
-                if ((m.WParam.ToInt32() & 0xFFF0) == SC_MINIMIZE && !showMiniBt)
+                if ((m.WParam.ToInt32() & 0xFFF0) == SC_MINIMIZE && !minimizeBox)
                 {
                     m.Result = IntPtr.Zero;
                     return; // 拦截后直接返回，不再往下执行
@@ -1161,6 +1278,7 @@ namespace LunHuiUI.LForms
             isOnMaxBt = false;
             isOnMiniBt = false;
             isOnMoreBt = false;
+            this.Cursor = Cursors.Default;
             Invalidate(TitleRect);
             base.OnMouseLeave(e);
         }
@@ -1170,6 +1288,7 @@ namespace LunHuiUI.LForms
             isOnCloseBt = false;
             isOnMaxBt = false;
             isOnMiniBt = false;
+            this.Cursor = Cursors.Default;
             Invalidate(TitleRect);
             base.OnLostFocus(e);
         }
@@ -1183,15 +1302,15 @@ namespace LunHuiUI.LForms
                 {
                     CloseButtonClick?.Invoke(this, e);
                 }
-                else if (showMaxBt && MaxRect.Contains(e.Location))
+                else if (maximizeBox && MaxRect.Contains(e.Location))
                 {
                     MaxButtonClick?.Invoke(this, e);
                 }
-                else if (showMiniBt && MiniRect.Contains(e.Location))
+                else if (minimizeBox && MiniRect.Contains(e.Location))
                 {
                     MiniButtonClick?.Invoke(this, e);
                 }
-                else if (showMoreBt && MoreBtRect.Contains(e.Location))
+                else if (moremizeBox && MoreBtRect.Contains(e.Location))
                 {
                     MoreBtClick?.Invoke(this, e);
                 }
@@ -1212,7 +1331,6 @@ namespace LunHuiUI.LForms
         public const int HTCAPTION = 0x0002;
         #endregion
         #region 自定义事件
-
 
         [Category("操作")]
         [Description("关闭按钮点击事件")]
@@ -1241,19 +1359,17 @@ namespace LunHuiUI.LForms
         /// <param name="e"></param>
         protected virtual void OnWindowStateChanged(WindowStateChangedEventArgs e)
         {
-            Console.WriteLine(this.WindowState.ToString());
             WindowStateChanged?.Invoke(this, e);
         }
         #endregion
         private void CheckWindowStateChange()
         {
             var current = base.WindowState;
-            if (current == _lastWindowState)
+            if (current == lastWindowState)
                 return;
 
-            var old = _lastWindowState;
-            _lastWindowState = current;
-
+            var old = lastWindowState;
+            lastWindowState = current;
             OnWindowStateChanged(new WindowStateChangedEventArgs(old, current));
         }
         private void InitializeComponent()
@@ -1264,8 +1380,9 @@ namespace LunHuiUI.LForms
             // 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.BackColor = System.Drawing.Color.White;
-            this.ClientSize = new System.Drawing.Size(282, 253);
+            this.ClientSize = new System.Drawing.Size(300, 240);
             this.Font = new System.Drawing.Font("微软雅黑", 10F);
+            this.FormBorderStyle = FormBorderStyle.None;
             this.MinimumSize = new System.Drawing.Size(300, 200);
             this.Name = "LForm";
             this.ResumeLayout(false);
@@ -1277,21 +1394,24 @@ namespace LunHuiUI.LForms
             if (disposing)
             {
                 // 取消订阅全局主题事件
-                //ThemeManager.ThemeChanged -= OnGlobalThemeChanged;
-                ThemeManager.Unregister(this);
+                LThemeManager.Unregister(this);
             }
             base.Dispose(disposing);
         }
 
         public void OnThemeChanged()
         {
-            // 如果用户没有手动去属性面板改过 TitleColor，就跟随全局主题
-            if (!_useCustomTheme)
+            if (!useCustomTheme)
             {
-                themeColor = ThemeManager.PrimaryColor;
-                BackColor = ThemeManager.BackColor;
+                themeColor = LThemeManager.PrimaryColor;
+                BackColor = LThemeManager.BackColor;
+                ForeColor = LThemeManager.ForeColor;
                 Invalidate();
             }
         }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
     }
 }

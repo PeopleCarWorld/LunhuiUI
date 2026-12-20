@@ -4,8 +4,12 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using LunHuiUI.LThemes;
-using LunHuiUI.LHelps; // 确保引用了 ImageHelper 和 FormHelp
+using LunHuiUI.LEventArgs; // 确保引用了 ImageHelper 和 FormHelp
 using LunHuiUI.LControlsBase;
+using System.ComponentModel.Design;
+using System.Drawing.Text;
+using System.Diagnostics;
+using LunHuiUI.LHelps;
 
 namespace LunHuiUI.LControls
 {
@@ -15,60 +19,7 @@ namespace LunHuiUI.LControls
     {
         #region 自定义属性
 
-        private int borderWidth = 1;//边框宽度
-        [Category("LButton外观")]
-        [Description("边框宽度")]
-        [DefaultValue(1), Browsable(true)]
-        public int BorderWidth
-        {
-            get { return borderWidth; }
-            set
-            {
-                borderWidth = Math.Max(0, value);
-                Invalidate();
-            }
-        }
-        private Image image = null;
-
-        [Category("LButton外观")]
-        [Description("按钮图标")]
-        [DefaultValue(typeof(Image)), Browsable(true)]
-        public Image Image
-        {
-            get { return image; }
-            set
-            {
-                image = value;
-            }
-        }
-
-        private int _cornerRadius = 4;
-        [Category("LButton外观")]
-        [Description("按钮圆角半径"), DefaultValue(4)]
-        public int CornerRadius
-        {
-            get => _cornerRadius;
-            set { _cornerRadius = Math.Max(0, value); Invalidate(); }
-        }
-
-        private Color _buttonColor = ThemeManager.PrimaryColor;
-        [Category("LButton外观")]
-        [Description("按钮背景色（默认跟随全局主题）")]
-        public Color ButtonColor
-        {
-            get => _buttonColor;
-            set {  _buttonColor = value; Invalidate(); }
-        }
-
-        private int _imageTextSpacing = 5;
-        [Category("LButton外观")]
-        [Description("图片与文字之间的间距"), DefaultValue(5)]
-        public int ImageTextSpacing
-        {
-            get => _imageTextSpacing;
-            set { _imageTextSpacing = value; Invalidate(); }
-        }
-
+        private bool useFlatStyle = false;//是否使用Flat样式
         /// <summary>
         /// 是否使用Flat样式
         /// </summary>
@@ -77,40 +28,76 @@ namespace LunHuiUI.LControls
         public bool UseFlatStyle
         {
             get {
-                return _useFlatStyle;
+                return useFlatStyle;
             }
             set
             {
-                _useFlatStyle = value;
+                useFlatStyle = value;
                 Invalidate();
             }
         }
         #endregion
 
-
-
         // 跟踪鼠标状态
         private bool _isHover = false;
         private bool _isPressed = false;
 
-        private bool _useFlatStyle = false;//是否使用Flat样式
         public LButton()
         {
-            // 开启双缓冲和自绘
-            SetStyle(ControlStyles.UserPaint |
-                     ControlStyles.AllPaintingInWmPaint |
-                     ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.ResizeRedraw, true);
-
-            base.ForeColor = Color.White;
-            Font = new Font("微软雅黑", 10F);
-            if (!UseCustomTheme)
-            {
-                _buttonColor = ThemeManager.PrimaryColor;
-                BackColor = ThemeManager.BackColor;
-            }
 
         }
+        protected override void OnEnabledChanged(EventArgs e)
+        {
+            base.OnEnabledChanged(e);
+            Invalidate();
+        }
+        #region 属性
+        private int shadowMargin = 4;
+        /// <summary>
+        /// 为控件阴影所留的边距大小
+        /// </summary>
+        [Category("LButton外观")]
+        [Description("为控件阴影所留的边距大小")]
+        [DefaultValue(4)]
+        public int ShadowMargin
+        {
+            get => shadowMargin;
+            set
+            {
+                shadowMargin = value;
+                RebuildShadowCache();
+                Invalidate();
+            }
+        }
+
+        private bool showShadow = true;
+        /// <summary>
+        /// 是否显示控件阴影
+        /// </summary>
+        [Category("LButton外观")]
+        [Description("是否显示控件阴影")]
+        [DefaultValue(true)]
+        public bool ShowShadow
+        {
+            get => showShadow;
+            set
+            {
+                showShadow = value;
+                RebuildShadowCache();
+                Invalidate();
+            }
+        }
+
+        public override int CornerRadius
+        {
+            get => base.CornerRadius; set
+            {
+                base.CornerRadius = value;
+                RebuildShadowCache();
+                Invalidate();
+            }
+        }
+        #endregion
 
         #region 隐藏的属性 
 
@@ -163,196 +150,107 @@ namespace LunHuiUI.LControls
             Invalidate();
         }
         #endregion
+        private Bitmap _shadowCache;
 
-        //protected override void OnPaint(PaintEventArgs pevent)
-        //{
-        //    Graphics g = pevent.Graphics;
-        //    g.Clear(BackColor);
-        //    // 【优化 1】开启最高质量的抗锯齿和合成模式
-        //    g.SmoothingMode = SmoothingMode.AntiAlias;
-        //    g.CompositingQuality = CompositingQuality.HighQuality;
-        //    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-        //    g.PixelOffsetMode = PixelOffsetMode.HighQuality; // 像素偏移，让边缘更锐利
-        //    g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+        private void RebuildShadowCache()
+        {
+            _shadowCache?.Dispose();
+            _shadowCache = null;
 
-        //    // 1. 计算当前状态的颜色
-        //    Color bgColor = _buttonColor;
-        //    Color textColor = _useCustomTheme ? ForeColor : FormHelp.GetForeColor(_buttonColor);
-        //    Color flatBgColor = BackColor;
-        //    if (!Enabled)
-        //    {
-        //        bgColor = flatBgColor = Color.FromArgb(200, 200, 200);
-        //        textColor = Color.Gray;
-        //    }
-        //    else if (_isPressed)
-        //    {
-        //        bgColor = FormHelp.AdjustBrightness(_buttonColor, -0.15f);
-        //        flatBgColor = FormHelp.AdjustBrightness(_buttonColor, 0.75f);
+            if (!ShowShadow || ShadowMargin <= 0 || Width <= 0 || Height <= 0)
+                return;
 
+            _shadowCache = LShadowHelp.BuildShadowBitmap(
+                new Rectangle(0, 0, Width, Height),
+                CornerRadius,
+                ShadowMargin,
+                Color.FromArgb(20, 0, 0, 0));
+        }
 
-        //    }
-        //    else if (_isHover)
-        //    {
-        //        bgColor = FormHelp.AdjustBrightness(_buttonColor, 0.15f);
-        //        flatBgColor = FormHelp.AdjustBrightness(_buttonColor, 0.85f);
-        //    }
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            RebuildShadowCache();
+            Invalidate();
+        }
 
-        //    // 【优化 2】使用 RectangleF 并向内偏移 0.5 像素
-        //    // GDI+ 画线时，如果坐标是整数（如 0,0），线会跨越两个像素，导致模糊和锯齿。
-        //    // 偏移 0.5f 能让 1px 的线完美落在单个物理像素的中心。
-        //    RectangleF rectF = new RectangleF(0.5f, 0.5f, Width - 1.0f, Height - 1.0f);
-
-        //    // 【优化 3】如果你的 ImageHelper 只接受 Rectangle，可以强制转换（或者你把 ImageHelper 的参数改成 RectangleF）
-        //    Rectangle rect = Rectangle.Round(rectF);
-
-        //    // 为了让边框更平滑，我们单独处理圆角路径
-        //    using (GraphicsPath path = ImageHelper.CreateRoundedRectanglePath(rect, _cornerRadius))
-        //    {
-        //        // 画背景
-        //        using (SolidBrush bgBrush = new SolidBrush(bgColor))
-        //        using(SolidBrush flatBgBrush = new SolidBrush(flatBgColor))
-        //        {
-        //            if (!_useFlatStyle)
-        //            {
-        //                g.FillPath(bgBrush, path);
-        //            }
-        //            else
-        //            {
-        //                g.FillPath(flatBgBrush, path);
-        //            }
-        //        }
-
-        //        // 画边框
-        //        using (Pen borderPen = new Pen(_buttonColor, 1))
-        //        {
-        //            // 笔触对齐设置为 Inset，让线条完全包裹在路径内部，防止半截露在外面变模糊
-        //            borderPen.Alignment = PenAlignment.Inset;
-        //            g.DrawPath(borderPen, path);
-        //        }
-        //    }
-
-        //    // 3. 绘制图片和文字
-        //    if (string.IsNullOrEmpty(Text) && Image == null) return;
-
-        //    int imgWidth = 0;
-        //    int imgHeight = 0;
-        //    Rectangle imgRect = Rectangle.Empty;
-
-        //    if (Image != null)
-        //    {
-        //        imgHeight = Math.Min(Image.Height, Height - 6);
-        //        imgWidth = (int)(Image.Width * ((float)imgHeight / Image.Height));
-        //        imgRect = new Rectangle(0, 0, imgWidth, imgHeight);
-        //    }
-
-        //    Size textSize = TextRenderer.MeasureText(Text, Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding);
-
-        //    int totalContentWidth = imgWidth + (Image != null && !string.IsNullOrEmpty(Text) ? _imageTextSpacing : 0) + (string.IsNullOrEmpty(Text) ? 0 : textSize.Width);
-        //    int startX = (Width - totalContentWidth) / 2;
-
-        //    if (Image != null)
-        //    {
-        //        imgRect.X = startX;
-        //        imgRect.Y = (Height - imgHeight) / 2;
-
-        //        g.DrawImage(Image, imgRect);
-
-        //        startX = imgRect.Right + _imageTextSpacing;
-        //    }
-
-        //    // 绘制文字
-        //    if (!string.IsNullOrEmpty(Text))
-        //    {
-        //        if (Image == null)
-        //        {
-        //            //获取文字颜色，并判断是Flat样式还是普通样式
-        //            Color cc = _useCustomTheme ? ForeColor : (_useFlatStyle ? _buttonColor : textColor);
-        //            // 【优化 1】如果没有图片，绝对居中！
-        //            // 直接让 TextRenderer 在整个按钮矩形内水平垂直居中，无视任何截断误差
-        //            TextRenderer.DrawText(g, Text, Font, ClientRectangle, cc,
-        //                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
-        //        }
-        //        else
-        //        {
-        //            // 【优化 2】如果有图片，且图文混排
-        //            // 给 startX 加上 0.5 的偏移修正（向上取整），防止左侧偏窄
-        //            int adjustedStartX = startX + (int)Math.Ceiling((Width - totalContentWidth) % 2 / 2.0);
-
-        //            // 构建一个专门给文字用的矩形框
-        //            // 宽度给足，防止长文字被截断
-        //            Rectangle textRect = new Rectangle(adjustedStartX, 0, Width - adjustedStartX, Height);
-
-        //            TextRenderer.DrawText(g, Text, Font, textRect, textColor,
-        //                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
-        //        }
-        //    }
-        //}
         protected override void OnPaint(PaintEventArgs pevent)
         {
-
-            if (DesignMode)
-            {
-                System.Diagnostics.Debug.WriteLine($"[DESIGN OnPaint] Enabled={Enabled}");
-            }
             Graphics g = pevent.Graphics;
-            Color bgc = UseCustomTheme ? BackColor : ThemeManager.BackColor;
+            Color bgc = UseCustomTheme ? BackColor : LThemeManager.BackColor;
             g.Clear(bgc);
 
             // 【优化】开启最高质量的抗锯齿和合成模式
             g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            // 绘制阴影
+            if (ShowShadow && ShadowMargin > 0 && _shadowCache != null && !useFlatStyle)
+            {
+                g.DrawImage(_shadowCache, 0, 0);
+            }
+
+
             g.CompositingQuality = CompositingQuality.HighQuality;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
-            // 1. 计算当前状态的颜色
-            Color bgColor = UseCustomTheme ? _buttonColor : ThemeManager.PrimaryColor;
-            Color flatBgColor = UseCustomTheme ? BackColor : FormHelp.AdjustBrightness(bgColor, 0.8F);
-            Color textColor;
-            if (_useFlatStyle)
+            // 计算当前状态的颜色
+            Color bgColor;
+            Color flatBgColor;
+            Color textColor; 
+            if (Disabled)
             {
-                textColor = UseCustomTheme ? _buttonColor : FormHelp.GetLightTheme(bgColor) ?FormHelp.AdjustBrightness(bgColor,-0.3f) : ThemeManager.PrimaryColor;
+                bgColor = flatBgColor = UseCustomTheme ? DisabledColor : LThemeManager.DisabledColor;
+                textColor = UseCustomTheme ? FormHelp.GetForeColor(bgColor) : LThemeManager.DisabledForeColor;
             }
             else
             {
-                textColor = UseCustomTheme ? _buttonColor : FormHelp.GetForeColor(ThemeManager.PrimaryColor);
+                bgColor = UseCustomTheme ? BorderColor : LThemeManager.PrimaryColor;
+                flatBgColor = UseCustomTheme ? BackColor : FormHelp.AdjustBrightness(bgColor, 0.8F);
+                if (useFlatStyle)
+                {
+                    textColor = UseCustomTheme ? BorderColor : FormHelp.GetLightTheme(bgColor) ? FormHelp.AdjustBrightness(bgColor, -0.3f) : LThemeManager.PrimaryColor;
+                }
+                else
+                {
+                    textColor = UseCustomTheme ? ForeColor : FormHelp.GetForeColor(LThemeManager.PrimaryColor);
+                }
+
+                if (_isPressed)
+                {
+                    bgColor = UseCustomTheme ? FormHelp.AdjustBrightness(BorderColor, -0.15f) : FormHelp.AdjustBrightness(LThemeManager.PrimaryColor, -0.15F);
+                    flatBgColor = UseCustomTheme ? FormHelp.AdjustBrightness(BorderColor, 0.65f) : FormHelp.AdjustBrightness(LThemeManager.PrimaryColor, 0.65F);
+                }
+                else if (_isHover)
+                {
+                    bgColor = UseCustomTheme ? FormHelp.AdjustBrightness(BorderColor, -0.15f) : FormHelp.AdjustBrightness(LThemeManager.PrimaryColor, 0.15F);
+                    flatBgColor = UseCustomTheme ? FormHelp.AdjustBrightness(BorderColor, 0.65f) : FormHelp.AdjustBrightness(LThemeManager.PrimaryColor, 0.75F);
+                }
             }
 
-             if (_isPressed)
-            {
-                bgColor = UseCustomTheme ? FormHelp.AdjustBrightness(_buttonColor, -0.15f) : FormHelp.AdjustBrightness(ThemeManager.PrimaryColor, -0.15F);
-                flatBgColor = UseCustomTheme? FormHelp.AdjustBrightness(_buttonColor, 0.65f) : FormHelp.AdjustBrightness(ThemeManager.PrimaryColor, 0.65F);
-            }
-            else if (_isHover)
-            {
 
-                bgColor = UseCustomTheme ? FormHelp.AdjustBrightness(_buttonColor, -0.15f) : FormHelp.AdjustBrightness(ThemeManager.PrimaryColor, 0.15F);
-                flatBgColor = UseCustomTheme ? FormHelp.AdjustBrightness(_buttonColor, 0.65f) : FormHelp.AdjustBrightness(ThemeManager.PrimaryColor, 0.75F);
-            }
-            if (!Enabled)
-            {
-                bgColor = flatBgColor = Color.FromArgb(200, 200, 200);
-                textColor = Color.Gray;
-            }
-
-            // 2. 【核心优化：防毛边双层填充法】
+            //MessageBox.Show(Disabled.ToString());
+            // 防毛边双层填充法
             // 外圈：作为边框，占满整个控件
-            Rectangle outerRect = new Rectangle(0, 0, Width, Height);
-            // 内圈：向内缩进 1 像素，作为背景
-            Rectangle innerRect = new Rectangle(borderWidth, borderWidth, Width - borderWidth * 2, Height - borderWidth * 2);
+            Rectangle outerRect = new Rectangle(shadowMargin, shadowMargin, Width - shadowMargin * 2, Height - shadowMargin * 2);
+            // 内圈：向内缩进 边框宽度的像素，作为背景
+
+            int bdWidth = ShowBorder ? BorderWidth : 0;
+            Rectangle innerRect = new Rectangle(bdWidth + shadowMargin, bdWidth + shadowMargin, Width - bdWidth * 2 - shadowMargin * 2, Height - bdWidth * 2 - shadowMargin * 2);
 
             // 内圈的圆角半径要稍微减小一点（因为你的Helper内部会除以2）
-            int innerRadius = Math.Max(0, _cornerRadius - borderWidth);
+            int innerRadius = Math.Max(0, CornerRadius - BorderWidth);
 
-            // 3. 生成外圈和内圈的圆角路径
-            using (GraphicsPath outerPath = RectangleHelp.CreateRoundedRectanglePath(outerRect, _cornerRadius))
+            // 生成外圈和内圈的圆角路径
+            using (GraphicsPath outerPath = RectangleHelp.CreateRoundedRectanglePath(outerRect, CornerRadius))
             using (GraphicsPath innerPath = RectangleHelp.CreateRoundedRectanglePath(innerRect, innerRadius))
             {
-                // 步骤 A：先填满外圈，这就形成了绝对平滑的 1px 边框（无需画笔）
+                // 先填满外圈，这就形成了绝对平滑的 1px 边框（无需画笔）
                 using (SolidBrush borderBrush = new SolidBrush(bgColor))
                 using (SolidBrush flatBgBrush = new SolidBrush(flatBgColor))
                 {
-                    if (borderWidth > 0)
+                    if (BorderWidth > 0)
                     {
                         g.FillPath(borderBrush, outerPath);
                     }
@@ -362,71 +260,77 @@ namespace LunHuiUI.LControls
                     }
                 }
 
-                // 步骤 B：再用背景色填满内圈，把中间挖空，留下外圈的边框线
+                // 再用背景色填满内圈，把中间挖空，留下外圈的边框线
                 using (SolidBrush bgBrush = new SolidBrush(bgColor))
                 using (SolidBrush flatBgBrush = new SolidBrush(flatBgColor))
                 {
-                    if (!_useFlatStyle)
+                    if (!useFlatStyle)
                     {
                         g.FillPath(bgBrush, innerPath);
                     }
                     else
                     {
-                        if (borderWidth > 0) g.FillPath(flatBgBrush, innerPath);
+                        if (BorderWidth > 0) g.FillPath(flatBgBrush, innerPath);
                     }
                 }
             }
 
-            // 4. 绘制图片和文字
-            if (string.IsNullOrEmpty(Text) && Image == null) return;
-
-            int imgWidth = 0;
-            int imgHeight = 0;
-            Rectangle imgRect = Rectangle.Empty;
-
-            if (Image != null)
-            {
-                imgHeight = Math.Min(Image.Height, Height - 6);
-                imgWidth = (int)(Image.Width * ((float)imgHeight / Image.Height));
-                imgRect = new Rectangle(0, 0, imgWidth, imgHeight);
-            }
-
-            Size textSize = TextRenderer.MeasureText(Text, Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding);
-
-            int totalContentWidth = imgWidth + (Image != null && !string.IsNullOrEmpty(Text) ? _imageTextSpacing : 0) + (string.IsNullOrEmpty(Text) ? 0 : textSize.Width);
-            int startX = (Width - totalContentWidth) / 2;
-
-            if (Image != null)
-            {
-                imgRect.X = startX;
-                imgRect.Y = (Height - imgHeight) / 2;
-
-                g.DrawImage(Image, imgRect);
-
-                startX = imgRect.Right + _imageTextSpacing;
-            }
-
-            // 5. 绘制文字
+            // 绘制文字
             if (!string.IsNullOrEmpty(Text))
             {
-                
-                if (Image == null)
-                {
-                    // 直接让 TextRenderer 在整个按钮矩形内水平垂直居中
-                    TextRenderer.DrawText(g, Text, Font, ClientRectangle, textColor,
-                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
-                }
-                else
-                {
-                    // 如果有图片，且图文混排
-                    int adjustedStartX = startX + (int)Math.Ceiling((Width - totalContentWidth) % 2 / 2.0);
 
-                    Rectangle textRect = new Rectangle(adjustedStartX, 0, Width - adjustedStartX, Height);
-
-                    TextRenderer.DrawText(g, Text, Font, textRect, textColor,
-                        TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
-                }
+                // 直接让 TextRenderer 在整个按钮矩形内水平垂直居中
+                TextRenderer.DrawText(g, Text, Font, ClientRectangle, textColor,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
             }
+        }
+
+        /// <summary>
+        /// 检索适合控件的矩形区域的大小。
+        /// </summary>
+        /// <param name="proposedSize">控件的自定义大小的区域。</param>
+        /// <returns>类型为 System.Drawing.Size 的有序对，表示矩形的宽度和高度。</returns>
+        public override Size GetPreferredSize(Size proposedSize)
+        {
+            if (!AutoSize || string.IsNullOrEmpty(Text))
+                return base.GetPreferredSize(proposedSize);
+
+            int marginLeft = BorderWidth + Padding.Left;
+            int marginTop = BorderWidth + Padding.Top;
+            int marginRight = BorderWidth + Padding.Right;
+            int marginBottom = BorderWidth + Padding.Bottom;
+
+            // 计算文本可用的最大宽度（如果设置了 MaximumSize.Width）
+            int maxAvailableWidth = int.MaxValue;
+            if (MaximumSize.Width > 0)
+            {
+                maxAvailableWidth = MaximumSize.Width - marginLeft - marginRight;
+                if (maxAvailableWidth <= 0) maxAvailableWidth = 1; // 防御性处理
+            }
+
+            Size textSize = TextRenderer.MeasureText(Text, Font,
+                new Size(maxAvailableWidth, int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl);
+
+            int w = textSize.Width + marginLeft + marginRight;
+            int h = textSize.Height + marginTop + marginBottom + shadowMargin * 2;
+
+            // 最终宽度不能超过 MaximumSize.Width
+            if (MaximumSize.Width > 0 && w > MaximumSize.Width)
+            {
+                w = MaximumSize.Width;
+            }
+
+            return new Size(w, h);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _shadowCache.Dispose();
+            }
+            base.Dispose(disposing);
         }
     }
 }

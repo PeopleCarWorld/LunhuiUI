@@ -3,16 +3,17 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
-using LunHuiUI.LHelps;
+using LunHuiUI.LEventArgs;
 using LunHuiUI.LControlsBase;
 using LunHuiUI.LThemes;
+using LunHuiUI.LHelps;
 
 namespace LunHuiUI.LControls
 {
     [DesignerCategory("Code")]
     public class LRichTextBox : LContainerControl
     {
-        // 【核心修复 1】：拦截原生 RichTextBox 绘制，直接在它自己身上画水印
+        // 拦截原生 RichTextBox 绘制，直接在它自己身上画水印
         private class InnerRichTextBox : RichTextBox
         {
             public Action<Graphics> OnCustomPaint { get; set; }
@@ -32,34 +33,14 @@ namespace LunHuiUI.LControls
         }
 
         private InnerRichTextBox _innerRichTextBox;
-        private int _cornerRadius = 4;
         private bool _isFocused = false;
 
         // 属性重命名
         private string _waterMarkText = "";
         private Color _waterMarkColor = Color.Gray;
-        private Color _borderColor = ThemeManager.PrimaryColor;
-        private Color _focusBorderColor = ThemeManager.PrimaryColor;
+        private Color _borderColor = LThemeManager.PrimaryColor;
+        private Color _focusBorderColor = LThemeManager.PrimaryColor;
 
-        private int borderWidth = 1;
-        #region 属性定义
-        [Category("LRichTextBox外观")]
-        [Description("边框宽度")]
-        [DefaultValue(1), Browsable(true)]
-        public int BorderWidth
-        {
-            get { return borderWidth; }
-            set
-            {
-                borderWidth = Math.Max(0, value);
-                Invalidate();
-            }
-        }
-        [Category("LRichTextBox外观")]
-        [Description("未聚焦时的边框颜色")]
-        public Color BorderColor { get => _borderColor; set => _borderColor = value; }
-        [Category("LRichTextBox外观")]
-        [Description("聚焦时的边框颜色")]
         public Color FocusBorderColor
         {
             get => _focusBorderColor;
@@ -132,7 +113,6 @@ namespace LunHuiUI.LControls
             add { _innerRichTextBox.TextChanged += value; }
             remove { _innerRichTextBox.TextChanged -= value; }
         }
-        #endregion
 
         public LRichTextBox()
         {
@@ -211,25 +191,25 @@ namespace LunHuiUI.LControls
             if (w <= 0 || h <= 0) return;
 
             // 完全保留你的主题色计算逻辑
-            Color bgColor = UseCustomTheme ? this.BackColor : ThemeManager.BackColor;
-            Color textColor = UseCustomTheme ? this.ForeColor :ThemeManager.ForeColor;
+            Color bgColor = UseCustomTheme ? this.BackColor : LThemeManager.BackColor;
+            Color textColor = UseCustomTheme ? this.ForeColor :LThemeManager.ForeColor;
 
             Color currentBorderColor;
             if (_isFocused)
             {
-                currentBorderColor = UseCustomTheme ? _focusBorderColor : ThemeManager.PrimaryColor;
+                currentBorderColor = UseCustomTheme ? _focusBorderColor : LThemeManager.PrimaryColor;
             }
             else
             {
-                currentBorderColor = UseCustomTheme ? _borderColor : FormHelp.AdjustBrightness(ThemeManager.PrimaryColor, 0.5f);
+                currentBorderColor = UseCustomTheme ? _borderColor : FormHelp.AdjustBrightness(LThemeManager.PrimaryColor, 0.5f);
             }
 
             // 尺寸严格使用 (w-1, h-1)，确保右边和底部线条绝对画在控件内部
             Rectangle outerRect = new Rectangle(0, 0, w - 1, h - 1);
-            Rectangle innerRect = new Rectangle(borderWidth, borderWidth, w - borderWidth * 3, h - borderWidth * 3);
-            int innerRadius = Math.Max(0, _cornerRadius - 1);
+            Rectangle innerRect = new Rectangle(BorderWidth, BorderWidth, w - BorderWidth * 3, h - BorderWidth * 3);
+            int innerRadius = Math.Max(0, CornerRadius - 1);
 
-            using (GraphicsPath outerPath = RectangleHelp.CreateRoundedRectanglePath(outerRect, _cornerRadius))
+            using (GraphicsPath outerPath = RectangleHelp.CreateRoundedRectanglePath(outerRect, CornerRadius))
             using (GraphicsPath innerPath = RectangleHelp.CreateRoundedRectanglePath(innerRect, innerRadius))
             {
                 // 画外圈（边框色）
@@ -242,7 +222,7 @@ namespace LunHuiUI.LControls
                     g.FillPath(bgBrush, innerPath);
                 }
 
-                using (Pen p = new Pen(currentBorderColor, borderWidth)) 
+                using (Pen p = new Pen(currentBorderColor, BorderWidth)) 
                 {
                     g.DrawPath(p, outerPath);
                 }
@@ -260,9 +240,9 @@ namespace LunHuiUI.LControls
             // 完全保留你的主题联动逻辑
             if (!UseCustomTheme)
             {
-                _innerRichTextBox.BackColor = this.BackColor = UseCustomTheme ? this.BackColor : ThemeManager.BackColor;
-                _innerRichTextBox.ForeColor = this.ForeColor = UseCustomTheme ? this.ForeColor : ThemeManager.ForeColor;
-                _borderColor = UseCustomTheme ? this.BackColor : ThemeManager.PrimaryColor;
+                _innerRichTextBox.BackColor = this.BackColor = UseCustomTheme ? this.BackColor : LThemeManager.BackColor;
+                _innerRichTextBox.ForeColor = this.ForeColor = UseCustomTheme ? this.ForeColor : LThemeManager.ForeColor;
+                _borderColor = UseCustomTheme ? this.BackColor : LThemeManager.PrimaryColor;
                 _innerRichTextBox.Invalidate(); // 主题切换时通知内部刷新水印颜色
                 this.Invalidate();
             }

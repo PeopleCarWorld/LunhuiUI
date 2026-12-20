@@ -3,9 +3,10 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
-using LunHuiUI.LHelps;
+using LunHuiUI.LEventArgs;
 using LunHuiUI.LThemes;
 using LunHuiUI.LControlsBase;
+using LunHuiUI.LHelps;
 
 namespace LunHuiUI.LControls
 {
@@ -32,43 +33,14 @@ namespace LunHuiUI.LControls
         }
 
         private InnerTextBox _innerTextBox;
-        private int _cornerRadius = 4;
         private bool _isFocused = false;
 
         // 属性重命名
         private string _waterMarkText = "";
         private Color _waterMarkColor = Color.Gray;
-        private Color _borderColor = ThemeManager.PrimaryColor;
-        private Color _focusBorderColor = ThemeManager.PrimaryColor;
-        private int borderWidth = 1;
-
+        private Color _borderColor = LThemeManager.PrimaryColor;
+        private Color _focusBorderColor = LThemeManager.PrimaryColor;
         #region 属性定义
-        [Category("LTextBox外观")]
-        [Description("边框宽度")]
-        [DefaultValue(1), Browsable(true)]
-        public int BorderWidth
-        {
-            get { return borderWidth; }
-            set
-            {
-                borderWidth = Math.Max(0, value);
-                Invalidate();
-            }
-        }
-
-        [Category("LTextBox外观")]
-        [Description("未聚焦时的边框颜色")]
-        public Color BorderColor
-        {
-            get { return _borderColor; }
-            set
-            {
-                _borderColor = value;
-                Invalidate();
-            }
-        }
-
-
 
         [Category("LTextBox外观")]
         [Description("聚焦时的边框颜色")]
@@ -245,17 +217,17 @@ namespace LunHuiUI.LControls
             int h = ClientSize.Height;
             if (w <= 0 || h <= 0) return;
 
-            Color bgColor = UseCustomTheme ? this.BackColor : ThemeManager.BackColor;
-            Color textColor = UseCustomTheme ? this.ForeColor : ThemeManager.ForeColor;
+            Color bgColor = UseCustomTheme ? this.BackColor : LThemeManager.BackColor;
+            Color textColor = UseCustomTheme ? this.ForeColor : LThemeManager.ForeColor;
             Color currentBorderColor = _isFocused
-                ? (UseCustomTheme ? _focusBorderColor : ThemeManager.PrimaryColor)
-                : (UseCustomTheme ? _borderColor : FormHelp.AdjustBrightness(ThemeManager.PrimaryColor, 0.5f));
+                ? (UseCustomTheme ? _focusBorderColor : LThemeManager.PrimaryColor)
+                : (UseCustomTheme ? _borderColor : FormHelp.AdjustBrightness(LThemeManager.PrimaryColor, 0.5f));
 
             Rectangle outerRect = new Rectangle(0, 0, w - 1, h - 1);
-            Rectangle innerRect = new Rectangle(borderWidth, borderWidth, w - borderWidth*3, h - borderWidth * 3);
-            int innerRadius = Math.Max(0, _cornerRadius - 1);
+            Rectangle innerRect = new Rectangle(BorderWidth, BorderWidth, w - BorderWidth*3, h - BorderWidth * 3);
+            int innerRadius = Math.Max(0, CornerRadius - 1);
 
-            using (GraphicsPath outerPath = RectangleHelp.CreateRoundedRectanglePath(outerRect, _cornerRadius))
+            using (GraphicsPath outerPath = RectangleHelp.CreateRoundedRectanglePath(outerRect, CornerRadius))
             using (GraphicsPath innerPath = RectangleHelp.CreateRoundedRectanglePath(innerRect, innerRadius))
             {
                 using (SolidBrush borderBrush = new SolidBrush(currentBorderColor))
@@ -264,7 +236,7 @@ namespace LunHuiUI.LControls
                 using (SolidBrush bgBrush = new SolidBrush(bgColor))
                     g.FillPath(bgBrush, innerPath);
 
-                using (Pen p = new Pen(currentBorderColor, borderWidth))
+                using (Pen p = new Pen(currentBorderColor, BorderWidth))
                 {
                     g.DrawPath(p, outerPath);
                 }
@@ -288,9 +260,9 @@ namespace LunHuiUI.LControls
             base.OnThemeChanged();
             if (!UseCustomTheme)
             {
-                _innerTextBox.BackColor = this.BackColor = UseCustomTheme ? this.BackColor : ThemeManager.BackColor;
-                _innerTextBox.ForeColor = this.ForeColor = UseCustomTheme ? this.ForeColor : ThemeManager.ForeColor;
-                _borderColor = UseCustomTheme ? this.BackColor : ThemeManager.PrimaryColor;
+                _innerTextBox.BackColor = this.BackColor = UseCustomTheme ? this.BackColor : LThemeManager.BackColor;
+                _innerTextBox.ForeColor = this.ForeColor = UseCustomTheme ? this.ForeColor : LThemeManager.ForeColor;
+                _borderColor = UseCustomTheme ? this.BackColor : LThemeManager.PrimaryColor;
                 _innerTextBox.Invalidate(); // 主题切换时通知内部刷新水印颜色
                 this.Invalidate();
             }

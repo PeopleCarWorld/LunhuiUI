@@ -3,9 +3,9 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
-using LunHuiUI.LHelps;
+using LunHuiUI.LEventArgs;
 using LunHuiUI.LThemes;
-using LunHuiUI.LControls;
+using LunHuiUI.LHelps;
 
 namespace LunHuiUI.LControls
 {
@@ -15,7 +15,7 @@ namespace LunHuiUI.LControls
         private int _value = 50;
         private int _maximum = 100;
         private int _minimum = 0;
-        private Color _fillColor = ThemeManager.PrimaryColor;
+        private Color _fillColor = LThemeManager.PrimaryColor;
 
         public LSlider()
         {
@@ -28,6 +28,9 @@ namespace LunHuiUI.LControls
         }
 
         #region 属性 & 事件
+        [Browsable(true)]
+        public override bool ShowBorder { get => base.ShowBorder; set => base.ShowBorder = value; }
+
         private float _minimumFloat = 0.0f;
         private float _maximumFloat = 1.0f;
 
@@ -150,7 +153,7 @@ namespace LunHuiUI.LControls
             base.OnThemeChanged();
             if (!UseCustomTheme)
             {
-                _fillColor = ThemeManager.PrimaryColor;
+                _fillColor = LThemeManager.PrimaryColor;
             }
         }
         #endregion
@@ -163,8 +166,8 @@ namespace LunHuiUI.LControls
 
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
+            if (ShowBorder) base.DrawBorder(g, ClientRectangle);
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-
 
             int offset = this.BorderWidth;
             int x = Math.Max(0, Padding.Left - offset);
@@ -178,7 +181,7 @@ namespace LunHuiUI.LControls
             if (innerRect.Width <= 0 || innerRect.Height <= 0) return;
 
             // 3. 计算进度并绘制
-            Color drawFill = UseCustomTheme ? _fillColor : ThemeManager.PrimaryColor;
+            Color drawFill = UseCustomTheme ? _fillColor : LThemeManager.PrimaryColor;
             float progressRatio = (float)(_value - _minimum) / (_maximum - _minimum);
             int progressWidth = (int)Math.Round(innerRect.Width * progressRatio);
 

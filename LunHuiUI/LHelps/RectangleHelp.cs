@@ -11,6 +11,22 @@ namespace LunHuiUI.LHelps
     public static class RectangleHelp
     {
         /// <summary>
+        /// 在Rectangle矩形区域绘制从内向外扩散的渐变色阴影
+        /// </summary>
+        /// <param name="g"></param>
+        /// <param name="rec"></param>
+        /// <param name="cornerRadius"></param>
+        public static void DrawShadow(Graphics g, Rectangle rec,int cornerRadius)
+        {
+            using (GraphicsPath gp = RectangleHelp.CreateRoundedRectanglePath(rec, cornerRadius * 1))
+            using (PathGradientBrush pb = new PathGradientBrush(gp))
+            {
+                pb.CenterColor = Color.Black;
+                pb.SurroundColors = new Color[] { Color.Transparent };
+                g.FillPath(pb, gp);
+            }
+        }
+        /// <summary>
         /// 获取左右上角圆角矩形区域
         /// </summary>
         /// <param name="rect">矩形区域</param>

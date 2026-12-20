@@ -1,4 +1,5 @@
-﻿using LunHuiUI.LHelps;
+﻿using LunHuiUI.LEventArgs;
+using LunHuiUI.LHelps;
 using LunHuiUI.LThemes;
 using System;
 using System.Collections.Generic;
@@ -14,7 +15,7 @@ namespace LunHuiUI.LControls
 {
     [DesignerCategory("Code")]
     [DefaultEvent("Click")]
-    class LItemControl : LPanel
+    public class LItemControl : LPanel
     {
         public LItemControl()
         {
@@ -28,10 +29,11 @@ namespace LunHuiUI.LControls
             lSwitch.Visible = showSwitch;
             lSwitch.UseLightBg = true;
             lSwitch.Cursor = Cursors.Hand;
+            lSwitch.CornerRadius = lSwitch.Height;
             lSwitch.CheckedChanged += LSwitch_CheckedChanged;
             this.Controls.Add(lSwitch);
             this.CheckedChanged += LItemControl_CheckedChanged;
-            if (useLightBg)
+            if (!useLightBackColor)
             {
                 ShowBorder = false;
             }
@@ -39,6 +41,51 @@ namespace LunHuiUI.LControls
             {
                 ShowBorder = true;
             }
+        }
+
+        public override int CornerRadius
+        {
+            get => base.CornerRadius; set
+            {
+                base.CornerRadius = value;
+                RebuildShadowCache();
+                Invalidate();
+            }
+        }
+        private Bitmap _shadowCache;
+
+        private int shadowMargin = 5;
+        /// <summary>
+        /// 为控件阴影所留的边距大小
+        /// </summary>
+        [Browsable(true)]
+        [Category("LItemControl外观")]
+        [Description("为控件阴影所留的边距大小")]
+        [DefaultValue(5)]
+        public int ShadowMargin
+        {
+            get => shadowMargin;
+            set
+            {
+                shadowMargin = value;
+                RebuildShadowCache();
+                Invalidate();
+            }
+        }
+
+        private void RebuildShadowCache()
+        {
+            _shadowCache?.Dispose();
+            _shadowCache = null;
+
+            if (!ShowShadow || ShadowMargin <= 0 || Width <= 0 || Height <= 0)
+                return;
+
+            _shadowCache = LShadowHelp.BuildShadowBitmap(
+                new Rectangle(0, 0, Width, Height),
+                CornerRadius,
+                ShadowMargin,
+                Color.FromArgb(20, 0, 0, 0));
         }
 
         private void LItemControl_CheckedChanged(object sender, EventArgs e)
@@ -50,6 +97,7 @@ namespace LunHuiUI.LControls
         {
             if (this.Checked != (sender as LSwitch).Checked) this.Checked = (sender as LSwitch).Checked;
         }
+        
 
         [Category("Action")]
         [Description("Checked状态发生变化时触发")]
@@ -58,48 +106,45 @@ namespace LunHuiUI.LControls
         {
             CheckedChanged?.Invoke(this, e);
         }
-
-        [Browsable(false)]
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        [Browsable(true)]
+        [Description("是否显示边框，当useLightBg为false时不会显示")]
         public override bool ShowBorder
         {
             get { return base.ShowBorder; }
             set
             {
-                if (useLightBg)
-                {
-                    base.ShowBorder = false;
-                }
-                else
-                {
-                    base.ShowBorder = value;
-                }
+                base.ShowBorder = value;
                 Invalidate();
             }
         }
 
-        private bool useLightBg = true;
+        private bool showShadow = true;
+
+        [Category("LItemControl外观")]
+        [Description("是否显示阴影"), DefaultValue(true)]
+        public bool ShowShadow
+        {
+            get => showShadow;
+            set
+            {
+                showShadow = value;
+                Invalidate();
+            }
+        }
+
+        private bool useLightBackColor = true;
 
         [Category("LItemControl外观")]
         [Description("是否使用亮色背景"), DefaultValue(true)]
-        public bool UseLightBg
+        public bool UseLightBackColor
         {
-            get { return useLightBg; }
+            get { return useLightBackColor; }
             set
             {
-                useLightBg = value;
+                useLightBackColor = value;
                 if (lSwitch != null)
                 {
-                    lSwitch.UseLightBg = useLightBg;
-                }
-                if (useLightBg)
-                {
-                    base.ShowBorder = false;
-                }
-                else
-                {
-                    base.ShowBorder = true;
+                    lSwitch.UseLightBg = useLightBackColor;
                 }
                 Invalidate();
             }
@@ -158,7 +203,7 @@ namespace LunHuiUI.LControls
             }
         }
 
-        private Color cardColor = FormHelp.AdjustBrightness(ThemeManager.PrimaryColor, 0.97f);
+        private Color cardColor = FormHelp.AdjustBrightness(LThemeManager.PrimaryColor, 0.97f);
 
         [Category("LItemControl外观")]
         [Description("卡片颜色"), DefaultValue(typeof(Color))]
@@ -188,6 +233,7 @@ namespace LunHuiUI.LControls
                 lSwitch.Left = this.Width - Padding.Horizontal - lSwitch.Width;
                 lSwitch.Top = (this.Height - lSwitch.Height) / 2;
             }
+            RebuildShadowCache();
             base.OnResize(e);
         }
         public override void OnThemeChanged()
@@ -195,7 +241,7 @@ namespace LunHuiUI.LControls
             base.OnThemeChanged();
             if (!UseCustomTheme)
             {
-                cardColor = FormHelp.AdjustBrightness(ThemeManager.PrimaryColor, 0.97f);
+                cardColor = FormHelp.AdjustBrightness(LThemeManager.PrimaryColor, 0.97f);
             }
             Invalidate();
         }
@@ -206,21 +252,27 @@ namespace LunHuiUI.LControls
 
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            Rectangle cardRect = new Rectangle(Padding.Left - 2, Padding.Top - 2, Width - Padding.Horizontal + 4, Height - Padding.Vertical + 4);
-            if (useLightBg)
+            Rectangle cardRect = new Rectangle(shadowMargin, shadowMargin, Width - shadowMargin*2, Height - shadowMargin*2);
+            Color bdColor = UseCustomTheme ? BorderColor : FormHelp.AdjustBrightness(LThemeManager.PrimaryColor, 0.5f);
+            if (useLightBackColor)
             {
-                Color cColor = UseCustomTheme ? cardColor : FormHelp.AdjustBrightness(ThemeManager.PrimaryColor, 0.97f);
+                // 绘制阴影
+                if (ShowShadow && ShadowMargin > 0 && _shadowCache != null)
+                {
+                    g.DrawImage(_shadowCache, 0, 0);
+                }
+                Color cColor = UseCustomTheme ? cardColor : FormHelp.AdjustBrightness(LThemeManager.PrimaryColor, 0.97f);
                 using (Brush b = new SolidBrush(cColor))
                 using (GraphicsPath path = RectangleHelp.CreateRoundedRectanglePath(cardRect, CornerRadius))
-                using (Pen p = new Pen(Color.LightGray, 1))
+                using (Pen p = new Pen(bdColor, 1))
                 {
                     g.FillPath(b, path);
-                    g.DrawPath(p, path);
+                    if(ShowBorder) g.DrawPath(p, path);
                 }
             }            
 
             Rectangle imgRect= new Rectangle(Padding.Left, Padding.Top, Width - Padding.Horizontal, Height - Padding.Vertical);
-            Color FColor = UseCustomTheme ? ForeColor : ThemeManager.ForeColor;//字体颜色
+            Color FColor = UseCustomTheme ? ForeColor : LThemeManager.ForeColor;//字体颜色
             if (_image != null)
             {
                 g.DrawImage(_image, imgRect);

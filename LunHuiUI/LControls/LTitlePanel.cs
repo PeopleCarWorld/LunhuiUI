@@ -1,4 +1,4 @@
-﻿using LunHuiUI.LHelps;
+﻿using LunHuiUI.LEventArgs;
 using LunHuiUI.LControlsBase;
 using LunHuiUI.LThemes;
 using System;
@@ -7,6 +7,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Collections.Generic;
+using LunHuiUI.LHelps;
 
 namespace LunHuiUI.LControls
 {
@@ -19,22 +20,16 @@ namespace LunHuiUI.LControls
                      ControlStyles.AllPaintingInWmPaint |
                      ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.ResizeRedraw, true);
-            this.Padding = new Padding(borderWidth + 4, titleHeight + borderWidth + 4, borderWidth + 4, borderWidth + 4);
+            this.Padding = new Padding(BorderWidth + 4, titleHeight + BorderWidth + 4, BorderWidth + 4, BorderWidth + 4);
             this.AutoScroll = false;
-            //btRect = new Rectangle(this.Width - titleHeight - 2, 0 - borderWidth + 3, titleHeight, titleHeight);
+            //btRect = new Rectangle(this.Width - titleHeight - 2, 0 - BorderWidth + 3, titleHeight, titleHeight);
 
-            int rightMargin = borderWidth + 4;
+            int rightMargin = BorderWidth + 4;
             btRect = new Rectangle(this.Width - titleHeight - rightMargin, rightMargin, titleHeight, titleHeight);
-
-
-
 
             if (!UseCustomTheme)
             {
-                borderColor = ThemeManager.PrimaryColor;
-                BackColor = ThemeManager.BackColor;
-                ForeColor = ThemeManager.ForeColor;
-                titleForeColor = ThemeManager.TitleForeColor;
+                titleForeColor = LThemeManager.TitleForeColor;
             }
             oldHeight = this.Height;
         }
@@ -43,23 +38,15 @@ namespace LunHuiUI.LControls
 
         public override void OnThemeChanged()
         {
-            base.OnThemeChanged();
             if (!UseCustomTheme)
             {
-                borderColor = ThemeManager.PrimaryColor;
-                BackColor = ThemeManager.BackColor;
-                ForeColor = ThemeManager.ForeColor;
-                titleForeColor = ThemeManager.TitleForeColor;
-                Invalidate();
+                titleForeColor = LThemeManager.TitleForeColor;
             }
+            base.OnThemeChanged();
         }
 
         #region 私有字段
         private Rectangle btRect;
-        private Color borderColor = ThemeManager.PrimaryColor;//边框颜色
-        private bool showBorder = true;//是否显示边框
-        private int borderWidth = 1;//边框宽度
-        private int _cornerRadius = 4;//圆角大小
         private int titleHeight = 30;//标题高度
         private bool leftTitle = true; //控件标题位置（true为居左，false居中）
         private Color titleForeColor = Color.White;//标题栏字体以及控制按钮颜色
@@ -110,10 +97,10 @@ namespace LunHuiUI.LControls
             set
             {
                 titleHeight = value;
-                this.Padding = new Padding(borderWidth + 4, titleHeight + borderWidth + 4, borderWidth + 4, borderWidth + 4);
-                //btRect = new Rectangle(this.Width - titleHeight - 2, 0-borderWidth + 3, titleHeight, titleHeight);
+                this.Padding = new Padding(BorderWidth + 4, titleHeight + BorderWidth + 4, BorderWidth + 4, BorderWidth + 4);
+                //btRect = new Rectangle(this.Width - titleHeight - 2, 0-BorderWidth + 3, titleHeight, titleHeight);
 
-                int rightMargin = borderWidth + 4;
+                int rightMargin = BorderWidth + 4;
                 btRect = new Rectangle(this.Width - titleHeight - rightMargin, rightMargin, titleHeight, titleHeight);
 
                 Invalidate();
@@ -122,57 +109,18 @@ namespace LunHuiUI.LControls
         [Category("LTitlePanel外观")]
         [Description("边框宽度")]
         [DefaultValue(1), Browsable(true)]
-        public int BorderWidth
+        public override int BorderWidth
         {
-            get { return borderWidth; }
+            get { return base.BorderWidth; }
             set
             {
-                borderWidth = Math.Max(0, value);
-                this.Padding = new Padding(borderWidth + 4, titleHeight + borderWidth + 4, borderWidth + 4, borderWidth + 4);
-                //btRect = new Rectangle(this.Width - titleHeight - 2, 0-borderWidth + 3, titleHeight, titleHeight);
+                base.BorderWidth = Math.Max(0, value);
+                this.Padding = new Padding(BorderWidth + 4, titleHeight + BorderWidth + 4, BorderWidth + 4, BorderWidth + 4);
+                //btRect = new Rectangle(this.Width - titleHeight - 2, 0-BorderWidth + 3, titleHeight, titleHeight);
 
-                int rightMargin = borderWidth + 4;
+                int rightMargin = BorderWidth + 4;
                 btRect = new Rectangle(this.Width - titleHeight - rightMargin, rightMargin, titleHeight, titleHeight);
 
-                Invalidate();
-            }
-        }
-
-        [Category("LTitlePanel外观")]
-        [Description("是否显示边框")]
-        [DefaultValue(true), Browsable(true)]
-        public bool ShowBorder
-        {
-            get { return showBorder; }
-            set
-            {
-                showBorder = value;
-                Invalidate();
-            }
-        }
-
-        [Category("LTitlePanel外观")]
-        [Description("圆角半径")]
-        [DefaultValue(4), Browsable(true)]
-        public int CornerRadius
-        {
-            get => _cornerRadius;
-            set
-            {
-                _cornerRadius = Math.Max(0, value);
-                Invalidate();
-            }
-        }
-
-        [Category("LTitlePanel外观")]
-        [Description("边框颜色，UseCustomTheme=true才生效")]
-        [DefaultValue(typeof(Color), "30, 136, 229"), Browsable(true)]
-        public Color BorderColor
-        {
-            get { return borderColor; }
-            set
-            {
-                borderColor = value;
                 Invalidate();
             }
         }
@@ -224,9 +172,9 @@ namespace LunHuiUI.LControls
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
-            //btRect = new Rectangle(this.Width - titleHeight - 2, 0 - borderWidth + 3, titleHeight, titleHeight);
+            //btRect = new Rectangle(this.Width - titleHeight - 2, 0 - BorderWidth + 3, titleHeight, titleHeight);
 
-            int rightMargin = borderWidth + 4;
+            int rightMargin = BorderWidth + 4;
             btRect = new Rectangle(this.Width - titleHeight - rightMargin / 2, rightMargin / 2, titleHeight, titleHeight);
 
 
@@ -308,7 +256,7 @@ namespace LunHuiUI.LControls
         /// </summary>
         private Padding GetDesiredPadding()
         {
-            int val = Math.Max(borderWidth + 4, _cornerRadius);
+            int val = Math.Max(BorderWidth + 4, CornerRadius);
             return new Padding(val, titleHeight + val, val, val);
         }
 
@@ -346,12 +294,12 @@ namespace LunHuiUI.LControls
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.TranslateTransform(0.5f, 0.5f);
 
-            Color bgColor = UseCustomTheme ? BackColor : ThemeManager.BackColor;
+            Color bgColor = UseCustomTheme ? BackColor : LThemeManager.BackColor;
             g.Clear(bgColor);
-            Color drawColor = UseCustomTheme ? borderColor : ThemeManager.PrimaryColor;
+            Color drawColor = UseCustomTheme ? BorderColor : LThemeManager.PrimaryColor;
             if (!Enabled) drawColor = Color.FromArgb(200, 200, 200);
 
-            int pad = borderWidth + 4;
+            int pad = BorderWidth + 4;
             int lineOffset = pad / 2;
 
             int rightOffset = VScroll ? SystemInformation.VerticalScrollBarWidth : 0;
@@ -372,12 +320,12 @@ namespace LunHuiUI.LControls
             );
 
             // 只有展开的时候才画外层整体边框
-            if (showBorder && borderWidth > 0 && isOpen)
+            if (ShowBorder && BorderWidth > 0 && isOpen)
             {
                 if (rect.Width > 0 && rect.Height > 0)
                 {
-                    using (var path = RectangleHelp.CreateRoundedRectanglePath(rect, _cornerRadius))
-                    using (Pen pen = new Pen(drawColor, borderWidth))
+                    using (var path = RectangleHelp.CreateRoundedRectanglePath(rect, CornerRadius))
+                    using (Pen pen = new Pen(drawColor, BorderWidth))
                     {
                         pen.Alignment = PenAlignment.Center;
                         g.DrawPath(pen, path);
@@ -389,7 +337,7 @@ namespace LunHuiUI.LControls
             {
                 if (titleRect.Width > 0 && titleRect.Height > 0)
                 {
-                    using (var path = isOpen ? RectangleHelp.CreateTopRoundedRectanglePath(titleRect, _cornerRadius) : RectangleHelp.CreateRoundedRectanglePath(titleRect, _cornerRadius))
+                    using (var path = isOpen ? RectangleHelp.CreateTopRoundedRectanglePath(titleRect, CornerRadius) : RectangleHelp.CreateRoundedRectanglePath(titleRect, CornerRadius))
                     using (Brush b = new SolidBrush(drawColor))
                     {
                         g.FillPath(b, path);
@@ -413,9 +361,9 @@ namespace LunHuiUI.LControls
                         else
                         {
                             // 收起：用粗笔直接描这个标题路径，和填充完全同源
-                            if (showBorder && borderWidth > 0)
+                            if (ShowBorder && BorderWidth > 0)
                             {
-                                using (Pen pen = new Pen(drawColor, borderWidth))
+                                using (Pen pen = new Pen(drawColor, BorderWidth))
                                 {
                                     pen.Alignment = PenAlignment.Center;
                                     g.DrawPath(pen, path);
@@ -427,7 +375,7 @@ namespace LunHuiUI.LControls
             }
             #endregion
             #region 绘制标题栏文字
-            Color titleforecolor = UseCustomTheme ? titleForeColor : ThemeManager.TitleForeColor;
+            Color titleforecolor = UseCustomTheme ? titleForeColor : LThemeManager.TitleForeColor;
             if (!Enabled) titleforecolor = Color.FromArgb(160, 160, 160);
             Size sf = TextRenderer.MeasureText(Text, Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
             int titleY = (titleHeight - sf.Height) / 2 + titleRect.Top;

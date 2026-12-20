@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace LunHuiUI.LHelps
+namespace LunHuiUI.LEventArgs
 {
     public class WindowStateChangedEventArgs : EventArgs
     {

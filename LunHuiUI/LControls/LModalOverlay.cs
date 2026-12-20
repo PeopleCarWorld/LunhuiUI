@@ -5,9 +5,10 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.ComponentModel;
 using LunHuiUI.LForms;
-using LunHuiUI.LHelps;
+using LunHuiUI.LEventArgs;
 using LunHuiUI.LThemes;
 using LunHuiUI.LControlsBase;
+using LunHuiUI.LHelps;
 
 namespace LunHuiUI.LControls
 {
@@ -23,13 +24,23 @@ namespace LunHuiUI.LControls
         private float _endY;
         private int _animationFrame;
         private const int AnimationTotalFrames = 18;
-        private const int ShadowMargin = 15;
+        private const int ShadowMargin = 20;
         private const int MinOverlayHeight = 180;
         private const int MinOverlayWidth = 300;
 
         public int CardWidth { get; set; } = 430;
         public int CardHeight { get; set; } = 250;
-        public int CardRadius { get; set; } = 18;
+
+        private int cardRadius = 18;
+        public int CardRadius
+        {
+            get => cardRadius; set
+            {
+                cardRadius = value;
+                RebuildShadowCache();
+                Invalidate();
+            }
+        }
         public string Title { get; set; }
         public string Message { get; set; }
         public MessageBoxButtons Buttons { get; set; } = MessageBoxButtons.OKCancel;
@@ -44,7 +55,6 @@ namespace LunHuiUI.LControls
         private bool _hoverPrimary;
         private bool _hoverSecondary;
         private TaskCompletionSource<DialogResult> _tcs;
-        private Color borderColor = ThemeManager.PrimaryColor;
 
         #region 滚动条相关状态
         private float _scrollY = 0;
@@ -57,8 +67,40 @@ namespace LunHuiUI.LControls
         private float _dragStartY = 0;
         private float _dragStartScrollY = 0;
         #endregion
+        private Bitmap _shadowCache;
 
-        private LModalOverlay(LForm owner, Color formBackColor, string title, string message, MessageBoxButtons buttons)
+        private void RebuildShadowCache()
+        {
+            _shadowCache?.Dispose();
+            _shadowCache = null;
+
+            if (CardWidth <= 0 || CardHeight <= 0)
+                return;
+
+            _shadowCache = LShadowHelp.BuildShadowBitmap(
+                new Rectangle(GetCardRect().X - ShadowMargin, GetCardRect().Y-ShadowMargin, GetCardRect().Width + ShadowMargin * 2, GetCardRect().Height + ShadowMargin * 2),
+                CardRadius,
+                ShadowMargin,
+                Color.FromArgb(7, 0, 0, 0));
+        }
+        public override int CornerRadius
+        {
+            get => base.CornerRadius; set
+            {
+                base.CornerRadius = value;
+                RebuildShadowCache();
+                Invalidate();
+            }
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            RebuildShadowCache();
+            Invalidate();
+        }
+
+        private LModalOverlay(LForm owner, string title, string message, MessageBoxButtons buttons)
         {
             _ownerForm = owner;
             this.UseCustomTheme = false;
@@ -68,11 +110,6 @@ namespace LunHuiUI.LControls
             Dock = DockStyle.None;
             Anchor = AnchorStyles.None;
             Cursor = Cursors.Default;
-            if (!UseCustomTheme)
-            {
-                borderColor = ThemeManager.PrimaryColor;
-                BackColor = ThemeManager.BackColor;
-            }
 
             _isClosed = false;
             _hasFallbackToNativeMsgBox = false;
@@ -89,27 +126,8 @@ namespace LunHuiUI.LControls
             BringToFront();
             _ownerForm.ResumeLayout(false);
             _ownerForm.SizeChanged += Owner_SizeChanged;
-            borderColor = ThemeManager.PrimaryColor;
             UpdateOverlayBounds();
             BringToFront();
-        }
-
-        [Category("LModalOverlay外观")]
-        [Description("边框颜色")]
-        [Browsable(true)]
-        public Color BorderColor
-        {
-            get => borderColor;
-            set
-            {
-                borderColor = value;
-                Invalidate();
-            }
-        }
-
-        private static bool IsDarkColor(Color c)
-        {
-            return c.R * 0.299f + c.G * 0.587f + c.B * 0.114f < 128;
         }
 
         private void Owner_SizeChanged(object sender, EventArgs e)
@@ -174,7 +192,7 @@ namespace LunHuiUI.LControls
         public static Task<DialogResult> ShowAsync(LForm owner, string message, string title, MessageBoxButtons buttons)
         {
             if (owner == null) throw new ArgumentNullException(nameof(owner));
-            var overlay = new LModalOverlay(owner, owner.BackColor, title, message, buttons);
+            var overlay = new LModalOverlay(owner, title, message, buttons);
             overlay._tcs = new TaskCompletionSource<DialogResult>();
             overlay.Focus();
             overlay.StartDropAnimation();
@@ -288,8 +306,8 @@ namespace LunHuiUI.LControls
             else
             {
                 int halfW = cardRect.Width / 2;
-                _rectSecondaryBtn = new Rectangle(cardRect.Left + 1, btnY, halfW, btnH);
-                _rectPrimaryBtn = new Rectangle(cardRect.Left + halfW, btnY, halfW, btnH);
+                _rectSecondaryBtn = new Rectangle(cardRect.Left + 1, btnY - 1, halfW, btnH);
+                _rectPrimaryBtn = new Rectangle(cardRect.Left + halfW, btnY - 1, halfW, btnH);
             }
         }
 
@@ -420,8 +438,8 @@ namespace LunHuiUI.LControls
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
-            Color bgColor = ThemeManager.BackColor;
-            Color bdColor = ThemeManager.PrimaryColor;
+            Color bgColor = LThemeManager.BackColor;
+            Color bdColor = LThemeManager.PrimaryColor;
             g.Clear(bgColor);
 
             var cardRc = GetCardRect();
@@ -432,14 +450,15 @@ namespace LunHuiUI.LControls
             using (var cardBrush = new SolidBrush(bgColor))
             using (Pen p = new Pen(bdColor, 1))
             {
-                Rectangle shadowRect = new Rectangle(cardRc.X - 15, cardRc.Y - 15, cardRc.Width + 30, cardRc.Height + 30);
-                DrawShadow(g, shadowRect);
+                Rectangle shadowRect = new Rectangle(cardRc.X - ShadowMargin, cardRc.Y - ShadowMargin, cardRc.Width + ShadowMargin * 2, cardRc.Height + ShadowMargin * 2);
+                //DrawShadow(g, shadowRect);
+                g.DrawImage(_shadowCache, shadowRect.X,shadowRect.Y);
                 g.FillPath(cardBrush, cardPath);
                 g.DrawPath(p, cardPath);
             }
 
-            bool isDark = IsDarkColor(bgColor);
-            Color textColor = isDark ? Color.White : Color.FromArgb(20, 20, 20);
+            bool isDark = !FormHelp.GetLightTheme(bgColor);
+            Color textColor = LThemeManager.ForeColor;
             int titleH = 32;
             int titlePadX = 24;
 
@@ -448,11 +467,11 @@ namespace LunHuiUI.LControls
                 g.DrawString(Title, _ownerForm.Font, foreBrush, cardRc.Left + titlePadX - 16, cardRc.Top + 6);
             }
 
-            Color lineColor = UseCustomTheme ? Color.FromArgb(100, 100, 100) : FormHelp.AdjustBrightness(ThemeManager.PrimaryColor, 0.67F);
+            Color lineColor = UseCustomTheme ? Color.FromArgb(100, 100, 100) : FormHelp.AdjustBrightness(LThemeManager.PrimaryColor, 0.67F);
             using (var pen = new Pen(lineColor, 1))
             {
                 g.DrawLine(pen, cardRc.Left + 1, cardRc.Top + titleH, cardRc.Right - 1, cardRc.Top + titleH);
-                g.DrawLine(pen, cardRc.Left + 1, _rectPrimaryBtn.Top, cardRc.Right, _rectPrimaryBtn.Top);
+                g.DrawLine(pen, cardRc.Left + 1, _rectPrimaryBtn.Top, cardRc.Right - 1, _rectPrimaryBtn.Top);
             }
 
             Color xColor = _closeBtnHover ? Color.FromArgb(220, 80, 80) : textColor;
@@ -477,7 +496,14 @@ namespace LunHuiUI.LControls
                 using (var sf = new StringFormat(StringFormat.GenericTypographic))
                 {
                     sf.Trimming = StringTrimming.Word;
-                    textSize = mg.MeasureString(Message, _ownerForm.Font, new SizeF(textWidth, int.MaxValue), sf);
+
+                    int MaxTextHeight = 50000;
+                    int MaxTextChars = 20000;
+                    if (Message.Length > MaxTextChars)
+                        Message = Message.Substring(0, MaxTextChars);
+
+                    textSize = mg.MeasureString(Message, _ownerForm.Font, new SizeF(textWidth, MaxTextHeight), sf);
+
                 }
             }
 
@@ -515,7 +541,7 @@ namespace LunHuiUI.LControls
                 _scrollY = 0;
             }
 
-            // 【最终完美版】使用 GDI+ 绘制，但坐标强制取整，并使用 GenericTypographic 消除模糊
+            // 使用 GDI+ 绘制，但坐标强制取整，并使用 GenericTypographic 消除模糊
             if (textWidth > 0 && availableHeight > 0)
             {
                 var state = g.Save();
@@ -575,35 +601,25 @@ namespace LunHuiUI.LControls
             g.ResetClip();
         }
 
-        private void DrawShadow(Graphics g, Rectangle rec)
-        {
-            using (GraphicsPath gp = RectangleHelp.CreateRoundedRectanglePath(rec, CardRadius * 3))
-            using (PathGradientBrush pb = new PathGradientBrush(gp))
-            {
-                pb.CenterColor = Color.Black;
-                pb.SurroundColors = new Color[] { Color.Transparent };
-                g.FillPath(pb, gp);
-            }
-        }
-
         private void DrawHandBtn(Graphics g, Rectangle rect, string text, bool hover, bool isPrimary, bool isDarkBg)
         {
             if (rect.Width <= 0 || rect.Height <= 0) return;
             Color back, fore;
             if (isDarkBg)
             {
-                back = hover ? Color.FromArgb(80, 80, 80) : Color.FromArgb(50, 50, 50);
+                back = hover ? FormHelp.AdjustBrightness(LThemeManager.PrimaryColor, -0.75F) : LThemeManager.BackColor;
             }
             else
             {
-                Color h = FormHelp.AdjustBrightness(ThemeManager.PrimaryColor, 0.75F);
-                Color nh = ThemeManager.BackColor;
+                Color h = FormHelp.GetLightTheme(LThemeManager.BackColor) ?FormHelp.AdjustBrightness(LThemeManager.PrimaryColor, -0.15F): FormHelp.AdjustBrightness(LThemeManager.PrimaryColor, 0.75F);
+                Color nh = LThemeManager.BackColor;
                 back = hover ? h : nh;
             }
             fore = FormHelp.GetForeColor(back);
             int r = CardRadius;
             using (var b = new SolidBrush(back))
             using (var btnPath = new GraphicsPath())
+                using(var p =new Pen(b))
             {
                 if (_rectSecondaryBtn.IsEmpty)
                 {
@@ -632,6 +648,7 @@ namespace LunHuiUI.LControls
                 }
                 btnPath.CloseAllFigures();
                 g.FillPath(b, btnPath);
+                g.DrawPath(p, btnPath);
             }
             using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             using (var tb = new SolidBrush(fore))

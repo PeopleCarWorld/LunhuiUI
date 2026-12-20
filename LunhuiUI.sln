@@ -3,7 +3,9 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 16
 VisualStudioVersion = 16.0.37827.8
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LunhuiUI", "LunhuiUI\LunhuiUI.csproj", "{722DEA54-B2A8-4CC1-9410-D5152F5E2675}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LunhuiUI", "LunhuiUI\LunhuiUI.csproj", "{568207D3-C1D1-402A-9660-AEA880D40FA9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LunHuiUIDemo", "LunHuiUIDemo\LunHuiUIDemo.csproj", "{CCEE72E6-63E8-4FA9-B1E9-1DAE50522D3C}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -11,10 +13,14 @@ Global
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{722DEA54-B2A8-4CC1-9410-D5152F5E2675}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{722DEA54-B2A8-4CC1-9410-D5152F5E2675}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{722DEA54-B2A8-4CC1-9410-D5152F5E2675}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{722DEA54-B2A8-4CC1-9410-D5152F5E2675}.Release|Any CPU.Build.0 = Release|Any CPU
+		{568207D3-C1D1-402A-9660-AEA880D40FA9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{568207D3-C1D1-402A-9660-AEA880D40FA9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{568207D3-C1D1-402A-9660-AEA880D40FA9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{568207D3-C1D1-402A-9660-AEA880D40FA9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CCEE72E6-63E8-4FA9-B1E9-1DAE50522D3C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CCEE72E6-63E8-4FA9-B1E9-1DAE50522D3C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CCEE72E6-63E8-4FA9-B1E9-1DAE50522D3C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CCEE72E6-63E8-4FA9-B1E9-1DAE50522D3C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

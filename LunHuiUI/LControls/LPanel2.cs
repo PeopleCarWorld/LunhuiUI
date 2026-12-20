@@ -5,9 +5,10 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
-using LunHuiUI.LHelps;
+using LunHuiUI.LEventArgs;
 using LunHuiUI.LControlsBase;
 using LunHuiUI.LThemes;
+using LunHuiUI.LHelps;
 
 namespace LunHuiUI.LControls
 {
@@ -15,11 +16,6 @@ namespace LunHuiUI.LControls
     {
         private readonly Panel _contentPanel;
         private readonly Timer _scrollStopTimer;
-
-        private Color borderColor = ThemeManager.PrimaryColor;
-        private bool showBorder = true;
-        private int borderWidth = 1;
-        private int _cornerRadius = 4;
 
         public LPanel2()
         {
@@ -47,12 +43,12 @@ namespace LunHuiUI.LControls
                 Invalidate(true);
             };
 
-            this.Padding = new Padding(borderWidth + 4);
+            this.Padding = new Padding(BorderWidth + 4);
 
             if (!UseCustomTheme)
             {
-                borderColor = ThemeManager.PrimaryColor;
-                BackColor = ThemeManager.BackColor;
+                BorderColor = LThemeManager.PrimaryColor;
+                BackColor = LThemeManager.BackColor;
             }
             SyncContentBackColor();
         }
@@ -85,7 +81,7 @@ namespace LunHuiUI.LControls
         {
             if (_contentPanel != null)
             {
-                _contentPanel.BackColor = UseCustomTheme ? this.BackColor : ThemeManager.BackColor;
+                _contentPanel.BackColor = UseCustomTheme ? this.BackColor : LThemeManager.BackColor;
             }
         }
 
@@ -95,76 +91,6 @@ namespace LunHuiUI.LControls
             SyncContentBackColor();
         }
 
-        public override void OnThemeChanged()
-        {
-            base.OnThemeChanged();
-            if (!UseCustomTheme)
-            {
-                borderColor = ThemeManager.PrimaryColor;
-                BackColor = ThemeManager.BackColor;
-                Invalidate();
-            }
-        }
-        /*
-         
-         
-        [Category("LPanel外观")]
-        [Description("边框宽度")]
-        [DefaultValue(1), Browsable(true)]
-
-         */
-        [Category("LPanel2外观")]
-        [Description("边框宽度")]
-        [DefaultValue(1), Browsable(true)]
-        public int BorderWidth
-        {
-            get { return borderWidth; }
-            set
-            {
-                borderWidth = Math.Max(0, value);
-                this.Padding = new Padding(borderWidth + 4);
-                Invalidate();
-            }
-        }
-
-        [Category("LPanel2外观")]
-        [Description("是否显示边框")]
-        [DefaultValue(true), Browsable(true)]
-        public virtual bool ShowBorder
-        {
-            get { return showBorder; }
-            set
-            {
-                showBorder = value;
-                Invalidate();
-            }
-        }
-
-        [Category("LPanel2外观")]
-        [Description("圆角大小")]
-        [DefaultValue(4), Browsable(true)]
-        public int CornerRadius
-        {
-            get => _cornerRadius;
-            set
-            {
-                _cornerRadius = Math.Max(0, value);
-                Invalidate();
-            }
-        }
-
-        [Category("LPanel外观")]
-        [Description("边框颜色")]
-        [DefaultValue(typeof(Color),"30,136,229"), Browsable(true)]
-        public Color BorderColor
-        {
-            get { return borderColor; }
-            set
-            {
-                borderColor = value;
-                Invalidate();
-            }
-        }
 
         /// <summary>内容滚动区，设计器拖放、序列化目标，运行时添加控件都在这里</summary>
         [Browsable(false)]
@@ -188,7 +114,7 @@ namespace LunHuiUI.LControls
 
         private Padding GetDesiredPadding()
         {
-            int val = Math.Max(borderWidth + 4, _cornerRadius);
+            int val = Math.Max(BorderWidth + 4, CornerRadius);
             return new Padding(val);
         }
 
@@ -247,13 +173,13 @@ namespace LunHuiUI.LControls
             if (rect.Width <= 0 || rect.Height <= 0)
                 return;
 
-            using (var backPath = RectangleHelp.CreateRoundedRectanglePath(rect, _cornerRadius))
+            using (var backPath = RectangleHelp.CreateRoundedRectanglePath(rect, CornerRadius))
             using (SolidBrush backBrush = new SolidBrush(BackColor))
             {
                 g.FillPath(backBrush, backPath);
             }
 
-            using (var roundedPath = RectangleHelp.CreateRoundedRectanglePath(rect, _cornerRadius))
+            using (var roundedPath = RectangleHelp.CreateRoundedRectanglePath(rect, CornerRadius))
             using (var outerRegion = new Region(this.ClientRectangle))
             {
                 outerRegion.Exclude(roundedPath);
@@ -263,13 +189,13 @@ namespace LunHuiUI.LControls
                 }
             }
 
-            if (showBorder && borderWidth > 0)
+            if (ShowBorder && BorderWidth > 0)
             {
-                Color drawColor = UseCustomTheme ? borderColor : ThemeManager.PrimaryColor;
+                Color drawColor = UseCustomTheme ? BorderColor : LThemeManager.PrimaryColor;
                 if (!Enabled) drawColor = Color.FromArgb(200, drawColor);
 
-                using (var path = RectangleHelp.CreateRoundedRectanglePath(rect, _cornerRadius))
-                using (Pen pen = new Pen(drawColor, borderWidth))
+                using (var path = RectangleHelp.CreateRoundedRectanglePath(rect, CornerRadius))
+                using (Pen pen = new Pen(drawColor, BorderWidth))
                 {
                     pen.Alignment = PenAlignment.Center;
                     g.DrawPath(pen, path);
